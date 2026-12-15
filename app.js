@@ -1031,7 +1031,7 @@ const TA = [
 ];
 const has = (sel, txt) => $$(sel).find(e => e.textContent.includes(txt));
 const chat = `<div class="wchat"><div class="m in">Здравствуйте! Сколько стоит домофон и 2 камеры в частный дом?</div><div class="m out">Здравствуйте, Даурен! Зависит от двора и проводки. Приедем на бесплатный замер — когда удобно?</div><div class="m in">Завтра после 15:00 👍</div></div>`;
-const TS = [
+const TS_ALL = [
   { lv: 0, r: 'mgr', s: 'day', t: 'Путь одного клиента', x: 'Пройдём весь процесс на примере. Даурен листает Instagram и видит рекламу компании. Нажимайте «Дальше»: система сама сделает каждый шаг, а вы увидите, что в этот момент видят менеджер и владелец.',
     ex: `<div class="tad"><span>Instagram · Reels · реклама</span><b>«Кто ворует посылки из подъезда?»</b><i>${ic('msg', 14)}Написать в WhatsApp</i></div>` },
   { lv: 1, r: 'mgr', s: 'day', t: 'Заявка пришла с рекламы', x: 'Даурен нажал «Написать в WhatsApp» под рекламой. Заявка сама появилась у менеджера в «Ответить сейчас» с пометкой, с какого креатива она пришла. У креатива +1 заявка.', f: () => has('.li', TL.n) },
@@ -1046,6 +1046,29 @@ const TS = [
   { lv: 6, r: 'own', s: 'clients', t: 'Сколько заработали на клиенте', x: 'Владелец видит по каждому заказу: выручку, закупку под него и все расходы — монтаж, рекламу, бонус менеджера. Итог — чистая прибыль и маржа.', m: () => clientCard(tCli()), f: () => [$('.dlg .cs'), $('.dlg .cg2>div')],
     ex: `<div class="tch">${['Реклама', 'Заявка', 'WhatsApp', 'Замер', 'Продажа', 'Закупка', 'Монтаж', 'Прибыль'].map(x => `<span>${x}</span>`).join('')}</div>` }
 ];
+// Отдельный показ: рабочий процесс менеджера от новой заявки до оплаты и зарплаты
+const card = h => $$('.card').find(c => c.querySelector('h3')?.textContent === h);
+const chainM = `<div class="tch">${['Заявка', 'Ответ', 'Замер', 'КП', 'Продажа', 'Закупка', 'Монтаж', 'Оплата'].map(x => `<span>${x}</span>`).join('')}</div>`;
+const TS_MGR = [
+  { lv: 0, r: 'mgr', s: 'day', t: 'Работа менеджера от А до Я', x: 'Покажем, чем занимается менеджер: от новой заявки до оплаты и его зарплаты. Нажимайте «Дальше»: система сама сделает каждый шаг, а вы увидите, что нажимает менеджер и что появляется на экране.', ex: chainM },
+  { lv: 0, r: 'mgr', s: 'day', t: 'Утро: экран «Мой день»', x: 'Менеджер открывает CRM и сразу видит главное: продажи за месяц и сколько осталось до плана, сколько заявок ждут ответа, сколько выездов сегодня, свою конверсию и уже начисленную зарплату.', f: () => $('.grid.k5') },
+  { lv: 1, r: 'mgr', s: 'day', t: 'Новая заявка — ответить за 10 минут', x: 'Заявка с рекламы сама появилась в «Ответить сейчас»: имя, город, что нужно, с какой рекламы и сколько минут ждёт ответа. Чем быстрее ответ, тем выше шанс продажи. Время ответа видит и владелец.', f: () => has('.li', TL.n) },
+  { lv: 1, r: 'mgr', s: 'leads', t: 'Если клиент позвонил', x: 'Не все пишут в WhatsApp. Если клиент позвонил или пришёл по рекомендации, менеджер нажимает «Новая заявка» и вносит имя, телефон, город, откуда клиент и что ему нужно. Дальше заявка идёт по тем же этапам.', m: () => leadForm(), f: () => $('.dlg') },
+  { lv: 1, r: 'mgr', s: 'leads', t: 'Доска заявок', x: 'Все заявки разложены по этапам: Новая → В переписке → Замер назначен → КП отправлено → Продажа. Менеджер двигает карточку вправо кнопкой «Дальше», поэтому в любой момент видно, кто из клиентов на каком шаге.', f: () => $('.kb .col') },
+  { lv: 2, r: 'mgr', s: 'leads', t: 'Переписка в WhatsApp', x: 'Менеджер берёт заявку в работу и пишет клиенту прямо из карточки, номер искать не нужно. Уточняет объект и задачу, предлагает бесплатный замер. Карточка переехала в «В переписке».', ex: chat, f: () => has('.lc', TL.n) },
+  { lv: 2, r: 'mgr', s: 'leads', t: 'Запись на замер', x: 'Клиент согласен — менеджер нажимает «На замер». Имя уже подставлено. Остаётся вписать адрес, выбрать день, время (шаг 30 минут), что делаем — замер, монтаж или сервис — и кто едет.', m: () => zamForm({ ...TL }), f: () => $('.dlg') },
+  { lv: 3, r: 'mgr', s: 'cal', cday: TL.zd, t: 'Замер в календаре', x: 'Выезд встал в календарь на среду, 15:00. Его видят менеджер и тот, кто едет. По календарю видно, кто из мастеров свободен, и выезды не накладываются друг на друга.', f: () => has('.cg .dc.sel .ev', TL.n) },
+  { lv: 4, r: 'mgr', s: 'leads', t: 'После замера — коммерческое предложение', x: 'Замерщик посчитал смету: 268 000 ₸. Менеджер отправляет клиенту предложение и переводит карточку в «КП отправлено» с суммой. Сумма в колонке — это деньги, которые ещё можно заработать.', f: () => has('.lc', TL.n) },
+  { lv: 4, r: 'mgr', s: 'day', t: 'Задачи ставятся сами', x: 'Пока клиент думает, у менеджера появилась задача «Дожать». Так же сами появляются «Напомнить об оплате» для тех, кто не доплатил, и «Попросить отзыв» после монтажа. Держать это в голове не нужно.', f: () => card('Задачи') },
+  { lv: 4, r: 'mgr', s: 'leads', t: 'Клиент согласен — продажа', x: 'Менеджер нажимает «Продано». Имя, телефон и город уже заполнены из заявки. Он вписывает адрес, тип объекта, что заказано, сумму, предоплату и число точек монтажа.', m: () => saleForm({ ...TL, ...tLead() }), f: () => $('.dlg .fg') },
+  { lv: 4, r: 'mgr', s: 'leads', t: 'Список закупки под заказ', x: 'В той же форме — что купить под этот заказ: позиция, количество, цена и поставщик. По этому списку мастер едет закупаться. Внизу сразу видно, сколько останется после закупки и монтажа.', m: () => saleForm({ ...TL, ...tLead() }), f: () => [$('.dlg .rows'), $('.dlg .fpv')] },
+  { lv: 5, r: 'mgr', s: 'clients', t: 'Клиент в базе', x: 'После сохранения клиент сам попал в базу: имя, телефон, адрес, заказ, сумма и с какой рекламы пришёл. Заявка ушла в «Продажа», продажа засчиталась менеджеру и рекламе.', f: () => has('.tbl tbody tr', TL.n) },
+  { lv: 6, r: 'mgr', s: 'cal', cday: 4, t: 'Монтаж в календаре', x: 'Менеджер ставит монтаж на пятницу, 14:00, на мастера Данияра. Мастер закупается по списку и едет на объект. Если на месте что-то докупили, менеджер добавит это в карточку клиента.', f: () => has('.cg .dc.sel .ev', TL.n) },
+  { lv: 6, r: 'mgr', s: 'clients', t: 'Оплата и расходы по клиенту', x: 'В карточке видно сумму, закупку, сколько оплачено и сколько осталось. Когда клиент доплачивает, менеджер нажимает «Внести оплату». Здесь же — «Добавить закупку», «Со склада» и «Другой расход». Прибыль компании менеджер не видит.', m: () => clientCard(tCli()), f: () => [$('.dlg .pb'), $('.dlg .fa')] },
+  { lv: 6, r: 'mgr', s: 'day', t: 'Итог: продажи и зарплата', x: 'Продажа сразу добавилась в «Мои продажи», а к зарплате — 3% от суммы заказа, в этом случае +8 040 ₸. Менеджер видит, сколько заработал и сколько осталось до плана, а владелец — всю его работу без отчётов.', f: () => $('.grid.k5'), ex: chainM }
+];
+const SHOWS = { all: TS_ALL, mgr: TS_MGR };
+let TS = TS_ALL;
 const guide = document.createElement('div'); guide.id = 'guide'; guide.setAttribute('role', 'dialog'); guide.setAttribute('aria-label', 'Как работает CRM');
 const spot = document.createElement('div'); spot.id = 'spot';
 document.body.append(spot, guide);
@@ -1073,7 +1096,7 @@ function tourStep(i) {
   guide.innerHTML = `<div class="gh"><span>Шаг ${T.i + 1} из ${TS.length} · ${st.r === 'own' ? 'кабинет владельца' : 'кабинет менеджера'}</span><button class="gx" data-t="x" aria-label="Закрыть показ">${ic('x', 16)}</button></div>
     <div class="gp"><i style="width:${(T.i + 1) / TS.length * 100}%"></i></div>
     <h3>${st.t}</h3><p>${st.x}</p>${st.ex || ''}
-    <div class="gb">${T.i ? `<button class="gbk" data-t="b">Назад</button>` : ''}<div class="sp"></div>${last ? `<button class="gbk" data-t="r">Ещё раз</button><button class="gnx" data-t="x">Готово</button>` : `<button class="gnx" data-t="n">${T.i ? 'Дальше' : 'Начать'} ${ic('arrow', 15)}</button>`}</div>`;
+    <div class="gb">${T.i ? `<button class="gbk" data-t="b">Назад</button>` : ''}<div class="sp"></div>${last ? `<button class="gbk" data-t="m">Другой показ</button><button class="gnx" data-t="x">Готово</button>` : `<button class="gnx" data-t="n">${T.i ? 'Дальше' : 'Начать'} ${ic('arrow', 15)}</button>`}</div>`;
   T.el = null; spot.classList.remove('on');
   setTimeout(() => { tourFocus(); const n = $('.gnx', guide); if (n) n.focus({ preventScroll: true }); }, st.m ? 120 : 60);
 }
@@ -1099,12 +1122,21 @@ function tourLoop() {
   if (T.el && T.el.length) { const r = rectOf(T.el), p = 6; Object.assign(spot.style, { left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + p * 2 + 'px', height: r.height + p * 2 + 'px' }); }
   T.raf = requestAnimationFrame(tourLoop);
 }
+function tourMenu() {
+  modal.hidden = true; modal.innerHTML = ''; T.el = null; spot.classList.remove('on');
+  guide.innerHTML = `<div class="gh"><span>Демо-показ</span><button class="gx" data-t="x" aria-label="Закрыть показ">${ic('x', 16)}</button></div>
+    <h3 style="margin-top:8px">Что показать?</h3><p>Система сама пройдёт каждый шаг. Листать можно кнопками или стрелками на клавиатуре.</p>
+    <div class="gm"><button data-t="all"><b>Весь путь заказа</b><span>${TS_ALL.length} шагов · от рекламы до прибыли владельца</span></button>
+    <button data-t="mgr"><b>Работа менеджера от А до Я</b><span>${TS_MGR.length} шагов · заявки, замеры, продажи, оплата</span></button></div>`;
+  setTimeout(() => $(`.gm [data-t="${S.r === 'mgr' ? 'mgr' : 'all'}"]`, guide).focus({ preventScroll: true }), 60);
+}
 function tourStart() {
   if (!T.orig) T.orig = tourData();
   T.on = true; document.body.classList.add('tour');
   tip.classList.remove('on');
-  tourStep(0); cancelAnimationFrame(T.raf); tourLoop();
+  tourMenu(); cancelAnimationFrame(T.raf); tourLoop();
 }
+const tourShow = k => { TS = SHOWS[k]; tourStep(0); };
 function tourEnd() {
   T.on = false; cancelAnimationFrame(T.raf); document.body.classList.remove('tour');
   spot.classList.remove('on'); guide.innerHTML = '';
@@ -1113,7 +1145,7 @@ function tourEnd() {
 }
 guide.addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
-  ({ n: () => tourStep(T.i + 1), b: () => tourStep(T.i - 1), r: () => tourStep(0), x: tourEnd })[b.dataset.t]();
+  ({ n: () => tourStep(T.i + 1), b: () => tourStep(T.i - 1), r: () => tourStep(0), m: tourMenu, all: () => tourShow('all'), mgr: () => tourShow('mgr'), x: tourEnd })[b.dataset.t]();
 });
 // Во время показа экран только смотрят: клики и ввод не меняют демо
 document.addEventListener('click', e => {
@@ -1125,6 +1157,7 @@ document.addEventListener('focusin', e => { if (T.on && e.target.closest('#modal
 document.addEventListener('keydown', e => {
   if (!T.on) return;
   if (e.key === 'Escape') { e.stopImmediatePropagation(); tourEnd(); }
+  else if (!$('.gp', guide)) return;
   else if (e.key === 'ArrowRight' && T.i < TS.length - 1) { e.preventDefault(); tourStep(T.i + 1); }
   else if (e.key === 'ArrowLeft' && T.i) { e.preventDefault(); tourStep(T.i - 1); }
   else if (e.key === 'Enter' && !e.target.closest('#guide')) { e.preventDefault(); e.stopImmediatePropagation(); }

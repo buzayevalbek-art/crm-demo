@@ -530,3 +530,9 @@ body.tour #guide{display:block;animation:rise .35s cubic-bezier(.2,.8,.2,1)}
   .fpv{grid-template-columns:repeat(2,minmax(0,1fr))}
   .btot{padding:12px 4px 0}
 }
+
+#guide .gm{display:grid;gap:8px;margin-top:14px}
+#guide .gm button{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#fff;transition:background .15s}
+#guide .gm button:hover{background:rgba(255,255,255,.13)}
+#guide .gm b{font-size:15px;font-weight:600}
+#guide .gm span{font-size:12.5px;color:#A9A59C}
