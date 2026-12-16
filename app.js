@@ -40,7 +40,8 @@ const I = {
   sheet: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
   down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
-  upr: '<path d="M7 17 17 7M7 7h10v10"/>'
+  upr: '<path d="M7 17 17 7M7 7h10v10"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>'
 };
 const ic = (n, s = 18) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
@@ -83,7 +84,7 @@ const CL = [
 ];
 const BASE = 1249; // клиенты, загруженные из старых таблиц
 
-const STAGES = ['Новая', 'В переписке', 'Замер назначен', 'КП отправлено', 'Продажа', 'Отказ'];
+const STAGES = ['Новая', 'В переписке', 'Замер назначен', 'Замер проведён', 'Продажа', 'Отказ'];
 const LD = [
   { id: 1, n: 'Нурлан', ph: '+7 707 555 31 20', city: 'Алматы', need: 'Камеры на частный дом, 4–6 шт', src: 'c2', t: '4 мин назад', st: 0 },
   { id: 2, n: 'Жанар', ph: '+7 701 555 77 02', city: 'Алматы', need: 'Домофон в подъезд, от ОСИ', src: 'c1', t: '11 мин назад', st: 0 },
@@ -167,7 +168,7 @@ const RP = [
 ];
 
 /* ===== Состояние ===== */
-const S = { v: 1, r: 'own', s: 'dash', cday: 1, per: 'dec', ch: 'Все', sel: 'c1', q: '', cst: 'Все', scat: 'Все', sq: '' };
+const S = { v: 1, r: 'own', s: 'dash', cday: 1, per: 'dec', ch: 'Все', sel: 'c1', q: '', cst: 'Все', scat: 'Все', sq: '', dr: 'month', da: '2026-12-01', db: '2026-12-15' };
 const LAST = {};
 
 const NAV = [
@@ -202,6 +203,47 @@ const hh = s => `${Math.floor(s)}:${s % 1 ? '30' : '00'}`;
 const profit = m => m.rev - m.ad - m.cost;
 const syncDec = () => { DEC.ad = EXP.find(e => e.k === 'Реклама').v; DEC.cost = EXP.filter(e => e.k !== 'Реклама').reduce((a, e) => a + e.v, 0); };
 syncDec();
+/* ===== Период на «Обзоре» ===== */
+// Данные лежат по месяцам: декабрь — по 15-е число, остальные месяцы целиком. Каждый день берёт свою долю месяца
+// (будни больше, выходные меньше), поэтому «сегодня» и «вчера» отличаются, а сумма за месяц сходится с отчётом.
+const D0 = new Date(2026, 11, DAY);
+const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const MSH = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const dLbl = d => `${d.getDate()} ${MSH[d.getMonth()]}`;
+const pIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const rLbl = (a, b) => +a === +b ? dLbl(a) : a.getMonth() === b.getMonth() ? `${a.getDate()}–${dLbl(b)}` : `${dLbl(a)} – ${dLbl(b)}`;
+const RNG = [['today', 'Сегодня'], ['yest', 'Вчера'], ['7', '7 дней'], ['14', '14 дней'], ['30', '30 дней'], ['month', 'Декабрь']];
+const DW = {};
+const rnd = x => { const v = Math.sin(x * 12.9898) * 43758.5453; return v - Math.floor(v); };
+// k — показатель: 0 расход, 1 заявки, 2 замеры, 3 продажи, 4 выручка, 5 прибыль; у каждого свой разброс по дням
+const dayW = (m, k) => DW[m + ':' + k] || (DW[m + ':' + k] = (() => {
+  const n = m === 11 ? DAY : new Date(2026, m + 1, 0).getDate();
+  const w = Array.from({ length: n }, (_, i) => { const wd = new Date(2026, m, i + 1).getDay(); return (0.65 + rnd(m * 31 + i + 1) * 0.7) * (wd === 0 ? 0.55 : wd === 6 ? 0.8 : 1) * (0.75 + rnd((m * 31 + i + 1) * 7 + k * 101) * 0.5); });
+  const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s);
+})());
+const range = (k = S.dr) => {
+  let a, b;
+  if (k === 'own') { a = pIso(S.da); b = pIso(S.db); }
+  else { b = k === 'yest' ? addD(D0, -1) : D0; a = k === 'today' || k === 'yest' ? b : k === 'month' ? new Date(2026, 11, 1) : addD(D0, 1 - +k); }
+  return { a, b, n: Math.round((b - a) / 864e5) + 1, lbl: rLbl(a, b) };
+};
+// Сводка за отрезок: креативы пишутся в c[key], чтобы tot() и romiBars() работали как с месяцем
+const rAgg = (a, b, key) => {
+  const W = {};
+  for (let d = a; d <= b; d = addD(d, 1)) { if (d.getFullYear() !== 2026 || d > D0) continue; const m = d.getMonth(); W[m] = W[m] || [0, 0, 0, 0, 0, 0]; W[m].forEach((_, k) => { W[m][k] += dayW(m, k)[d.getDate() - 1]; }); }
+  CR.forEach(c => { c[key] = [0, 0, 0, 0, 0]; for (const m in W) { const k = +m >= 10 ? 1 : MON[m].rev / MON[10].rev; (+m === 11 ? c.dec : c.nov).forEach((v, i) => { c[key][i] += v * W[m][i] * k; }); } });
+  const sum = (f, k) => Object.entries(W).reduce((s, [m, w]) => s + f(MON[m]) * w[k], 0);
+  return { t: tot(CR, key), pd: tot(paid(CR), key), rev: sum(m => m.rev, 4), pr: sum(profit, 5), lbl: rLbl(a, b) };
+};
+// Воронка: заявка → переписка → замер назначен → замер проведён → продажа
+const fsteps = t => {
+  const ld = Math.round(t.ld), ms = Math.round(t.ms), sl = Math.round(t.sl), ch = Math.round(ld * 0.87), zn = Math.max(ms, Math.min(ch, Math.round(ms * 1.22)));
+  return [{ l: 'Заявки', v: ld }, { l: 'В переписке', v: ch }, { l: 'Замер назначен', v: zn }, { l: 'Замер проведён', v: ms }, { l: 'Продажа', v: sl }];
+};
+const dlt = (x, y, lbl) => { if (!y) return ''; const d = (x - y) / y * 100; return `<em class="${d >= 0 ? 'good' : 'bad'}-t">${d >= 0 ? '↑' : '↓'} ${Math.abs(Math.round(d))}%</em> к ${lbl}`; };
+const dpick = R => `<div class="dp"><button class="btn ghost" data-act="dpo" aria-haspopup="true" aria-expanded="false">${ic('cal', 16)}<span>${S.dr === 'own' ? R.lbl : S.dr === 'month' ? 'Декабрь, 1–15' : RNG.find(x => x[0] === S.dr)[1]}</span>${ic('chev', 14)}</button>
+  <div class="dpm" hidden><div class="dpl">${RNG.map(([k, l]) => `<button class="${S.dr === k ? 'on' : ''}" data-act="dr" data-arg="${k}"><span>${l}</span><small>${range(k).lbl}</small></button>`).join('')}</div>
+  <div class="dpc${S.dr === 'own' ? ' on' : ''}"><b>Свои даты</b><div class="dpi"><label>С<input type="date" id="da" value="${S.da}" min="2026-01-01" max="2026-12-15"></label><label>По<input type="date" id="db" value="${S.db}" min="2026-01-01" max="2026-12-15"></label></div><button class="btn" data-act="dra">Показать</button></div></div></div>`;
 const PT = 10000; // монтажнику за одну точку
 const econ = c => {
   const eq = (c.it || []).reduce((a, [i, q]) => a + ST[i].b * q, 0);
@@ -254,15 +296,17 @@ const stB = s => badge(s, { 'Новый': 'info', 'Монтаж': 'warn', 'За�
 /* ===== Разделы ===== */
 const VIEWS = {
   dash() {
-    const t = tot(CR, 'dec'), pd = tot(paid(CR), 'dec'), romi = romiOf(pd), pr = profit(DEC);
-    const fc = DEC.rev / DAY * DAYS;
+    const R = range(), A = rAgg(R.a, R.b, 'cur'), isM = S.dr === 'month', B = isM ? rAgg(new Date(2026, 10, 1), new Date(2026, 10, DAY), 'prv') : rAgg(addD(R.a, -R.n), addD(R.a, -1), 'prv');
+    const t = A.t, pd = A.pd, romi = romiOf(pd), pr = A.pr, rev = A.rev, vs = B.lbl;
+    const fc = DEC.rev / DAY * DAYS, planP = PLAN / DAYS * R.n;
     const today = EV.filter(e => e.d === TODAY).sort((a, b) => a.s - b.s);
     const neg = CR.filter(c => { const r = cr(c, 'dec').romi; return r !== null && r < 0; });
     const n0 = LD.filter(l => l.st === 0).length;
     const zDone = EV.filter(e => e.ty === 'zam' && e.d < TODAY).length, zPlan = EV.filter(e => e.ty === 'zam' && e.d >= TODAY).length;
     const monPlan = EV.filter(e => e.ty === 'mon' && e.d >= TODAY).length;
-    const ec = CL.map((c, i) => ({ c, i, e: econ(c) })).sort((a, b) => b.e.m - a.e.m);
-    const loss = ec.filter(x => x.e.pr < 0), dbt = debtors(), dSum = dbt.reduce((a, c) => a + econ(c).debt, 0);
+    const inR = c => { const d = new Date(2026, 11, c.d); return d >= R.a && d <= R.b; };
+    const ec = CL.map((c, i) => ({ c, i, e: econ(c) })).filter(x => inR(x.c)).sort((a, b) => b.e.m - a.e.m);
+    const loss = CL.map((c, i) => ({ c, i, e: econ(c) })).filter(x => x.e.pr < 0), dbt = debtors(), dSum = dbt.reduce((a, c) => a + econ(c).debt, 0);
     const sVal = ST.reduce((a, x) => a + x.q * x.b, 0), crPct = t.ld ? t.sl / t.ld * 100 : 0;
     const att = [
       ...loss.map(x => ({ i: 'alert', c: 'bad', t: `${x.c.n}: заказ в минус`, s: `После всех расходов ${tg(x.e.pr)} · открыть разбор`, act: 'cli', arg: x.i })),
@@ -273,37 +317,37 @@ const VIEWS = {
     ];
     return `
 <div class="ph"><div><h1>Добрый день</h1><p>Вторник, 15 декабря. Сегодня ${today.length} выездов, ${n0} новые заявки и ${neg.length} креатива, которые не окупаются.</p></div>
-<div class="pa"><button class="btn ghost" data-act="lead">${ic('plus', 16)}Заявка</button></div></div>
+<div class="pa">${dpick(R)}<button class="btn ghost" data-act="lead">${ic('plus', 16)}Заявка</button></div></div>
 <div class="grid k5">
-  ${kpi('Выручка за декабрь', DEC.rev, 'mln', `Прогноз на месяц ${mln(fc)}<div class="pb"><i style="width:${Math.min(100, DEC.rev / PLAN * 100)}%"></i></div>`, 'hero', badge(Math.round(DEC.rev / PLAN * 100) + '% плана', '', false))}
-  ${kpi('Продажи', t.sl, 'num', `Средний чек ${tg(t.rv / t.sl)}`)}
-  ${kpi('Заявки', t.ld, 'num', `Цена заявки ${tg(pd.sp / pd.ld)}`)}
-  ${kpi('Окупаемость рекламы', romi, 'pct', `Вложили ${tg(pd.sp)}, ROMI`, '', badge('окупается', 'good'))}
-  ${kpi('Чистая прибыль', pr, 'mln', 'После рекламы, закупа и зарплат')}
+  ${kpi(isM ? 'Выручка за декабрь' : 'Выручка', rev, 'mln', isM ? `Прогноз на месяц ${mln(fc)}<div class="pb"><i style="width:${Math.min(100, DEC.rev / PLAN * 100)}%"></i></div>` : `${dlt(rev, B.rev, vs)}<div class="pb"><i style="width:${Math.min(100, rev / planP * 100)}%"></i></div>`, 'hero', badge(Math.round(rev / (isM ? PLAN : planP) * 100) + '% плана', '', false))}
+  ${kpi('Продажи', t.sl, 'num', `Чек ${tg(t.sl ? t.rv / t.sl : 0)} · ${dlt(t.sl, B.t.sl, vs)}`)}
+  ${kpi('Заявки', t.ld, 'num', `Цена ${tg(pd.ld ? pd.sp / pd.ld : 0)} · ${dlt(t.ld, B.t.ld, vs)}`)}
+  ${kpi('Окупаемость рекламы', romi, 'pct', `Вложили ${tg(pd.sp)}, ROMI`, '', badge(romi >= 100 ? 'окупается' : romi >= 0 ? 'на грани' : 'в минусе', romi >= 100 ? 'good' : romi >= 0 ? 'warn' : 'bad'))}
+  ${kpi('Чистая прибыль', pr, 'mln', isM ? 'После рекламы, закупа и зарплат' : `${dlt(pr, B.pr, vs)} · после всех расходов`)}
 </div>
 <div class="grid k5">
-  ${kpi('Замеры на этой неделе', zDone + zPlan, 'num', `Сделано ${zDone} · запланировано ${zPlan} · за декабрь ${t.ms}`)}
+  ${kpi('Замеры проведены', t.ms, 'num', `Из ${num(fsteps(t)[2].v)} назначенных · в календаре впереди ${zPlan}`)}
   ${kpi('Монтажи', CL.filter(c => c.st === 'Монтаж').length, 'num', `Объектов в работе · ещё ${monPlan} в календаре`)}
-  ${kpi('Конверсия в продажу', crPct, 'p', `Заявка → замер ${Math.round(t.ms / t.ld * 100)}% · замер → продажа ${Math.round(t.sl / t.ms * 100)}%`)}
+  ${kpi('Конверсия в продажу', crPct, 'p', `Заявка → замер ${Math.round(t.ld ? t.ms / t.ld * 100 : 0)}% · замер → продажа ${Math.round(t.ms ? t.sl / t.ms * 100 : 0)}%`)}
   ${kpi('Остатки на складе', sVal, 'mln', `По закупу · ${low().length} позиций заканчиваются`, '', low().length ? badge('заказать', 'bad') : '')}
   ${kpi('Клиенты должны', dSum, 'tg', `${dbt.length} клиента не доплатили`)}
 </div>
 <div class="grid g21">
   <div class="card"><div class="ch"><div><h3>Выручка и прибыль по месяцам</h3><div class="sub">2026 год · декабрь по 15-е число</div></div>${legend()}</div>
     <div class="cw"><svg class="chart" data-chart="months" style="height:270px" role="img" aria-label="Выручка и прибыль по месяцам"></svg></div></div>
-  <div class="card"><div class="ch"><div><h3>Воронка декабря</h3><div class="sub">От заявки до готового объекта</div></div><a class="lnk" href="#${S.r}-ads">Аналитика ${ic('arrow', 14)}</a></div>
-    ${funnel([{ l: 'Заявки', v: t.ld }, { l: 'Замеры', v: t.ms }, { l: 'Продажи', v: t.sl }, { l: 'Монтаж завершён', v: 26 }])}</div>
+  <div class="card"><div class="ch"><div><h3>Воронка · ${R.lbl}</h3><div class="sub">Сколько клиентов переходит на следующий этап</div></div><a class="lnk" href="#${S.r}-leads">Заявки ${ic('arrow', 14)}</a></div>
+    ${funnel(fsteps(t))}<p class="sub" style="margin:14px 0 0">Из заявки в продажу: <b style="color:var(--ink)">${Math.round(t.ld ? t.sl / t.ld * 100 : 0)}%</b></p></div>
 </div>
 <div class="grid g21">
-  <div class="card"><div class="ch"><div><h3>Сколько заработали на каждом клиенте</h3><div class="sub">Заказ минус закупка под него, монтаж, реклама и бонус менеджера · нажмите на клиента</div></div><a class="lnk" href="#${S.r}-clients">Все клиенты ${ic('arrow', 14)}</a></div>
+  <div class="card"><div class="ch"><div><h3>Сколько заработали на каждом клиенте</h3><div class="sub">Заказы за ${R.lbl} · заказ минус закупка, монтаж, реклама и бонус менеджера</div></div><a class="lnk" href="#${S.r}-clients">Все клиенты ${ic('arrow', 14)}</a></div>
     <div class="scroll top5" style="max-height:430px"><table class="tbl" style="min-width:760px"><thead><tr><th>Клиент</th><th class="r">Заказ</th><th class="r">Закупка</th><th class="r">Все расходы</th><th class="r">Чистая прибыль</th><th>Маржа</th></tr></thead><tbody>
-    ${ec.map(x => `<tr class="cl" data-act="cli" data-arg="${x.i}" tabindex="0"><td class="nm"><b>${esc(x.c.n)}</b><span>${esc(x.c.o)}</span></td><td class="r">${tg(x.c.sum)}</td><td class="r">${tg(x.e.pur)}</td><td class="r">${tg(x.e.cost)}</td><td class="r ${x.e.pr < 0 ? 'bad' : 'good'}-t"><b>${tg(x.e.pr)}</b></td><td>${mbar(x.e.m)}</td></tr>`).join('')}
+    ${ec.map(x => `<tr class="cl" data-act="cli" data-arg="${x.i}" tabindex="0"><td class="nm"><b>${esc(x.c.n)}</b><span>${esc(x.c.o)}</span></td><td class="r">${tg(x.c.sum)}</td><td class="r">${tg(x.e.pur)}</td><td class="r">${tg(x.e.cost)}</td><td class="r ${x.e.pr < 0 ? 'bad' : 'good'}-t"><b>${tg(x.e.pr)}</b></td><td>${mbar(x.e.m)}</td></tr>`).join('') || `<tr><td colspan="6" class="sub" style="padding:18px 4px">За этот период новых заказов нет. Выберите период длиннее.</td></tr>`}
     </tbody></table></div></div>
-  <div class="card"><div class="ch"><div><h3>Работа менеджера</h3><div class="sub">Айгерим Сеитова · декабрь</div></div><a class="lnk" href="#mgr-day">Её кабинет ${ic('arrow', 14)}</a></div>
-    ${[['inbox', 'Заявок обработано', `${t.ld} · ответ в среднем за 7 мин`], ['cal', 'Довела до замера', `${t.ms} · ${Math.round(t.ms / t.ld * 100)}% заявок`], ['check', 'Продаж', `${t.sl} на ${mln(DEC.rev)}`], ['alert', 'Отказов', `${LD.filter(l => l.st === 5).length + 41} · чаще всего «дорого»`], ['wallet', 'Начислено зарплаты', `${tg(SAL[0].calc())} · оклад + 3%`]].map(([i, a, b]) => `<div class="li"><span class="ico">${ic(i, 18)}</span><div class="tx"><b>${a}</b><span>${b}</span></div></div>`).join('')}</div>
+  <div class="card"><div class="ch"><div><h3>Работа менеджера</h3><div class="sub">Айгерим Сеитова · ${R.lbl}</div></div><a class="lnk" href="#mgr-day">Её кабинет ${ic('arrow', 14)}</a></div>
+    ${[['inbox', 'Заявок обработано', `${num(t.ld)} · ответ в среднем за 7 мин`], ['cal', 'Довела до замера', `${num(t.ms)} · ${Math.round(t.ld ? t.ms / t.ld * 100 : 0)}% заявок`], ['check', 'Продаж', `${num(t.sl)} на ${mln(rev)}`], ['alert', 'Отказов', `${num(t.ld * 0.21)} · чаще всего «дорого»`], ['wallet', 'Начислено зарплаты', isM ? `${tg(SAL[0].calc())} · оклад + 3%` : `${tg(250000 / DAYS * R.n + rev * 0.03)} · оклад за ${R.n} дн. + 3%`]].map(([i, a, b]) => `<div class="li"><span class="ico">${ic(i, 18)}</span><div class="tx"><b>${a}</b><span>${b}</span></div></div>`).join('')}</div>
 </div>
 <div class="grid g3">
-  <div class="card"><div class="ch"><div><h3>Какие креативы окупаются</h3><div class="sub">ROMI за декабрь · нажмите, чтобы открыть</div></div></div>${romiBars(paid(CR), 'dec')}</div>
+  <div class="card"><div class="ch"><div><h3>Какие креативы окупаются</h3><div class="sub">ROMI · ${R.lbl} · нажмите, чтобы открыть</div></div></div>${romiBars(paid(CR), 'cur')}</div>
   <div class="card"><div class="ch"><div><h3>Сегодня в календаре</h3><div class="sub">Замеры, монтажи и сервис</div></div><a class="lnk" href="#${S.r}-cal">Неделя ${ic('arrow', 14)}</a></div>
     ${today.map(e => `<div class="li"><span class="tm">${hh(e.s)}</span><div class="tx"><b>${TY[e.ty]} · ${esc(e.c)}</b><span>${esc(e.a)} · ${esc(e.w)}</span></div></div>`).join('')}</div>
   <div class="card"><div class="ch"><div><h3>Требует внимания</h3><div class="sub">Что стоит сделать сегодня</div></div></div>
@@ -314,7 +358,7 @@ const VIEWS = {
   day() {
     const t = tot(CR, 'dec'), n0 = LD.filter(l => l.st === 0), today = EV.filter(e => e.d === TODAY).sort((a, b) => a.s - b.s);
     const tasks = [
-      ...LD.filter(l => l.st === 3).map(l => ({ i: 'msg', c: 'warn', t: `Дожать: ${l.n}`, s: `КП на ${tg(l.sum)} отправлено ${l.t}`, act: 'go', arg: 'leads' })),
+      ...LD.filter(l => l.st === 3).map(l => ({ i: 'msg', c: 'warn', t: `Дожать до продажи: ${l.n}`, s: `Замер проведён ${l.t} · смета ${tg(l.sum)}`, act: 'go', arg: 'leads' })),
       ...debtors().map(c => ({ i: 'wallet', c: 'info', t: `Напомнить об оплате: ${c.n}`, s: `Осталось доплатить ${tg(econ(c).debt)}`, act: 'cli', arg: CL.indexOf(c) })),
       { i: 'check', c: 'good', t: 'Попросить отзыв: Автомойка «Жуу»', s: 'Монтаж завершён 2 декабря', act: 'cli', arg: CL.findIndex(c => c.n.includes('Жуу')) }
     ];
@@ -347,7 +391,7 @@ const VIEWS = {
         <div>${esc(l.need)}</div>
         <div class="meta"><span class="badge">${esc(srcName(l.src))}</span>${ic('pin', 13)}${esc(l.city)}</div>
         ${l.sum ? `<div class="sum">${tg(l.sum)}</div>` : ''}${l.why ? `<div class="sub">Причина: ${esc(l.why)}</div>` : ''}
-        ${i < 4 ? `<div class="la"><a class="wa" href="https://wa.me/${l.ph.replace(/\D/g, '')}" target="_blank" rel="noopener" title="Открыть чат в WhatsApp" aria-label="WhatsApp">${ic('msg', 16)}</a><div class="sp"></div><button class="mini" data-act="rej" data-arg="${l.id}">Отказ</button><button class="mini acc" data-act="mv" data-arg="${l.id}">${i === 3 ? 'Продано' : i === 1 ? 'На замер' : 'Дальше'} ${ic('arrow', 14)}</button></div>` : ''}
+        ${i < 4 ? `<div class="la"><a class="wa" href="https://wa.me/${l.ph.replace(/\D/g, '')}" target="_blank" rel="noopener" title="Открыть чат в WhatsApp" aria-label="WhatsApp">${ic('msg', 16)}</a><div class="sp"></div><button class="mini" data-act="rej" data-arg="${l.id}">Отказ</button><button class="mini acc" data-act="mv" data-arg="${l.id}">${i === 3 ? 'Продано' : i === 2 ? 'Проведён' : i === 1 ? 'На замер' : 'Дальше'} ${ic('arrow', 14)}</button></div>` : ''}
       </div>`).join('')}</div>`;
     }).join('');
     const t = tot(CR, 'dec');
@@ -360,6 +404,8 @@ const VIEWS = {
   ${kpi('Купили', t.sl / t.ld * 100, 'p', `${t.sl} продаж из ${t.ld} заявок`)}
   ${kpi('Время первого ответа', 7, 'num', 'минут в среднем, цель до 10')}
 </div>
+<div class="card cvc"><div class="ch"><div><h3>Конверсия по этапам</h3><div class="sub">Декабрь, 1–15 · какая часть клиентов доходит до следующего шага</div></div></div>
+  <div class="cvs">${fsteps(t).map((s, i, a) => `${i ? `<span class="cva">${ic('arrow', 14)}<b>${a[i - 1].v ? Math.round(s.v / a[i - 1].v * 100) : 0}%</b></span>` : ''}<div class="cvi"><span>${s.l}</span><b>${num(s.v)}</b></div>`).join('')}</div></div>
 <div class="kb">${cols}</div>`;
   },
 
@@ -971,6 +1017,14 @@ const ACT = {
   cper: v => { S.per = v; render(); crCard(S.sel); },
   coff: id => { const c = crBy(id); c.off = !c.off; render(); crCard(id); toast(c.off ? `${ic('pause', 16)}Креатив помечен к остановке` : `${ic('check', 16)}Креатив снова в работе`); },
   per: p => { S.per = p; render(); },
+  dpo: (a, el) => { const m = el.nextElementSibling, o = m.hidden; m.hidden = !o; el.setAttribute('aria-expanded', o); if (o) ($('.on', m) || $('button', m)).focus(); },
+  dr: k => { S.dr = k; render(); },
+  dra: () => {
+    let a = $('#da').value, b = $('#db').value;
+    if (!a || !b) return toast('Выберите обе даты');
+    if (a > b) [a, b] = [b, a];
+    Object.assign(S, { dr: 'own', da: a, db: b }); render();
+  },
   cday: d => { S.cday = +d; render(); },
   ch: c => { S.ch = c; render(); },
   cst: s => { S.cst = s; $('#ctb').innerHTML = clientRows(); $$('[data-act="cst"]').forEach(b => b.classList.toggle('on', b.dataset.arg === s)); },
@@ -992,6 +1046,7 @@ const ACT = {
 };
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]');
+  if (!e.target.closest('.dp')) $$('.dpm').forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', false); });
   if (!a) { if (e.target === modal) closeM(); return; }
   if (a.tagName === 'A' && a.classList.contains('wa')) return;
   e.preventDefault();
@@ -999,6 +1054,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !modal.hidden) closeM();
+  if (e.key === 'Escape') { const m = $('.dpm:not([hidden])'); if (m) { m.hidden = true; m.previousElementSibling.focus(); } }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { const q = $('#q'); if (q && q.offsetParent) { e.preventDefault(); q.focus(); } }
   if (e.key === 'Enter' && e.target.matches('tr[data-act]')) ACT[e.target.dataset.act](e.target.dataset.arg);
 });
@@ -1038,7 +1094,7 @@ const TS_ALL = [
   { lv: 2, r: 'mgr', s: 'leads', t: 'Менеджер отвечает в WhatsApp', x: 'Айгерим отвечает клиенту прямо из CRM и предлагает бесплатный замер. Карточка переехала в колонку «В переписке».', ex: chat, f: () => has('.lc', TL.n) },
   { lv: 2, r: 'mgr', s: 'leads', t: 'Записывает на замер', x: 'Менеджер нажимает «На замер». Имя уже из заявки, остаётся вписать адрес, день и время и выбрать, кто едет. Нажмите «Дальше» — запись сохранится.', m: () => zamForm({ ...TL }), f: () => $('.dlg') },
   { lv: 3, r: 'mgr', s: 'cal', cday: TL.zd, t: 'Замер в календаре', x: 'Выезд стоит в среду, 16 декабря, в 15:00. Его видят и менеджер, и замерщик. Заявка в воронке перешла в «Замер назначен».', f: () => has('.cg .dc.sel .ev', TL.n) },
-  { lv: 4, r: 'mgr', s: 'leads', t: 'Замер сделан — отправлено КП', x: 'На месте замерщик посчитал смету: 268 000 ₸. Менеджер отправляет коммерческое предложение, карточка переходит в «КП отправлено» с суммой.', f: () => has('.lc', TL.n) },
+  { lv: 4, r: 'mgr', s: 'leads', t: 'Замер проведён — есть смета', x: 'На месте замерщик посчитал смету: 268 000 ₸. Менеджер отмечает «Замер проведён» и отправляет клиенту смету. Карточка переходит в эту колонку с суммой.', f: () => has('.lc', TL.n) },
   { lv: 4, r: 'mgr', s: 'leads', t: 'Клиент согласен — продажа и закупка', x: 'Менеджер нажимает «Продано». Имя, телефон и город уже из заявки. Вписывает адрес, сумму, предоплату и сразу список закупки под этот заказ: что купить, сколько, почём и где. Внизу видно, сколько останется после закупки и монтажа.', m: () => saleForm({ ...TL, ...tLead() }), f: () => $('.dlg .rows') },
   { lv: 5, r: 'mgr', s: 'clients', t: 'Клиент в базе', x: 'Даурен появился в базе: имя, телефон, город, адрес, заказ и сумма. Источник — тот же Reels, поэтому продажа и выручка засчитались этой рекламе.', f: () => has('.tbl tbody tr', TL.n) },
   { lv: 6, r: 'mgr', s: 'clients', t: 'Закупились и едут на монтаж', x: 'Мастер купил всё по списку у поставщиков и поехал к клиенту. В карточке видно, что купили, где и почём, плюс блок питания, взятый со склада. Монтаж стоит в календаре на пятницу.', m: () => clientCard(tCli()), f: () => $('.dlg .bsec') },
@@ -1048,17 +1104,17 @@ const TS_ALL = [
 ];
 // Отдельный показ: рабочий процесс менеджера от новой заявки до оплаты и зарплаты
 const card = h => $$('.card').find(c => c.querySelector('h3')?.textContent === h);
-const chainM = `<div class="tch">${['Заявка', 'Ответ', 'Замер', 'КП', 'Продажа', 'Закупка', 'Монтаж', 'Оплата'].map(x => `<span>${x}</span>`).join('')}</div>`;
+const chainM = `<div class="tch">${['Заявка', 'Ответ', 'Замер назначен', 'Замер проведён', 'Продажа', 'Закупка', 'Монтаж', 'Оплата'].map(x => `<span>${x}</span>`).join('')}</div>`;
 const TS_MGR = [
   { lv: 0, r: 'mgr', s: 'day', t: 'Работа менеджера от А до Я', x: 'Покажем, чем занимается менеджер: от новой заявки до оплаты и его зарплаты. Нажимайте «Дальше»: система сама сделает каждый шаг, а вы увидите, что нажимает менеджер и что появляется на экране.', ex: chainM },
   { lv: 0, r: 'mgr', s: 'day', t: 'Утро: экран «Мой день»', x: 'Менеджер открывает CRM и сразу видит главное: продажи за месяц и сколько осталось до плана, сколько заявок ждут ответа, сколько выездов сегодня, свою конверсию и уже начисленную зарплату.', f: () => $('.grid.k5') },
   { lv: 1, r: 'mgr', s: 'day', t: 'Новая заявка — ответить за 10 минут', x: 'Заявка с рекламы сама появилась в «Ответить сейчас»: имя, город, что нужно, с какой рекламы и сколько минут ждёт ответа. Чем быстрее ответ, тем выше шанс продажи. Время ответа видит и владелец.', f: () => has('.li', TL.n) },
   { lv: 1, r: 'mgr', s: 'leads', t: 'Если клиент позвонил', x: 'Не все пишут в WhatsApp. Если клиент позвонил или пришёл по рекомендации, менеджер нажимает «Новая заявка» и вносит имя, телефон, город, откуда клиент и что ему нужно. Дальше заявка идёт по тем же этапам.', m: () => leadForm(), f: () => $('.dlg') },
-  { lv: 1, r: 'mgr', s: 'leads', t: 'Доска заявок', x: 'Все заявки разложены по этапам: Новая → В переписке → Замер назначен → КП отправлено → Продажа. Менеджер двигает карточку вправо кнопкой «Дальше», поэтому в любой момент видно, кто из клиентов на каком шаге.', f: () => $('.kb .col') },
+  { lv: 1, r: 'mgr', s: 'leads', t: 'Доска заявок', x: 'Все заявки разложены по этапам: Новая → В переписке → Замер назначен → Замер проведён → Продажа. Под доской видно, какой процент клиентов доходит до следующего этапа. Менеджер двигает карточку вправо кнопкой «Дальше», поэтому в любой момент видно, кто из клиентов на каком шаге.', f: () => $('.kb .col') },
   { lv: 2, r: 'mgr', s: 'leads', t: 'Переписка в WhatsApp', x: 'Менеджер берёт заявку в работу и пишет клиенту прямо из карточки, номер искать не нужно. Уточняет объект и задачу, предлагает бесплатный замер. Карточка переехала в «В переписке».', ex: chat, f: () => has('.lc', TL.n) },
   { lv: 2, r: 'mgr', s: 'leads', t: 'Запись на замер', x: 'Клиент согласен — менеджер нажимает «На замер». Имя уже подставлено. Остаётся вписать адрес, выбрать день, время (шаг 30 минут), что делаем — замер, монтаж или сервис — и кто едет.', m: () => zamForm({ ...TL }), f: () => $('.dlg') },
   { lv: 3, r: 'mgr', s: 'cal', cday: TL.zd, t: 'Замер в календаре', x: 'Выезд встал в календарь на среду, 15:00. Его видят менеджер и тот, кто едет. По календарю видно, кто из мастеров свободен, и выезды не накладываются друг на друга.', f: () => has('.cg .dc.sel .ev', TL.n) },
-  { lv: 4, r: 'mgr', s: 'leads', t: 'После замера — коммерческое предложение', x: 'Замерщик посчитал смету: 268 000 ₸. Менеджер отправляет клиенту предложение и переводит карточку в «КП отправлено» с суммой. Сумма в колонке — это деньги, которые ещё можно заработать.', f: () => has('.lc', TL.n) },
+  { lv: 4, r: 'mgr', s: 'leads', t: 'Замер проведён — смета клиенту', x: 'Замерщик посчитал смету: 268 000 ₸. Менеджер нажимает «Проведён», отправляет клиенту смету, и карточка встаёт в колонку «Замер проведён» с суммой. Сумма в колонке — это деньги, которые ещё можно заработать.', f: () => has('.lc', TL.n) },
   { lv: 4, r: 'mgr', s: 'day', t: 'Задачи ставятся сами', x: 'Пока клиент думает, у менеджера появилась задача «Дожать». Так же сами появляются «Напомнить об оплате» для тех, кто не доплатил, и «Попросить отзыв» после монтажа. Держать это в голове не нужно.', f: () => card('Задачи') },
   { lv: 4, r: 'mgr', s: 'leads', t: 'Клиент согласен — продажа', x: 'Менеджер нажимает «Продано». Имя, телефон и город уже заполнены из заявки. Он вписывает адрес, тип объекта, что заказано, сумму, предоплату и число точек монтажа.', m: () => saleForm({ ...TL, ...tLead() }), f: () => $('.dlg .fg') },
   { lv: 4, r: 'mgr', s: 'leads', t: 'Список закупки под заказ', x: 'В той же форме — что купить под этот заказ: позиция, количество, цена и поставщик. По этому списку мастер едет закупаться. Внизу сразу видно, сколько останется после закупки и монтажа.', m: () => saleForm({ ...TL, ...tLead() }), f: () => [$('.dlg .rows'), $('.dlg .fpv')] },
@@ -1088,7 +1144,7 @@ function tourStep(i) {
   modal.hidden = true; modal.innerHTML = '';
   tourRestore(T.orig);
   for (let k = 0; k < st.lv; k++) TA[k]();
-  Object.assign(S, { per: 'dec', ch: 'Все', cst: 'Все', q: '', sq: '', scat: 'Все', sel: 'c1' });
+  Object.assign(S, { per: 'dec', ch: 'Все', cst: 'Все', q: '', sq: '', scat: 'Все', sel: 'c1', dr: 'month' });
   if (st.cday !== undefined) S.cday = st.cday;
   tourNav(st.r, st.s);
   if (st.m) { st.m(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
