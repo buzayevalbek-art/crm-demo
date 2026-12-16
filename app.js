@@ -41,7 +41,9 @@ const I = {
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
   down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
   upr: '<path d="M7 17 17 7M7 7h10v10"/>',
-  chev: '<path d="m6 9 6 6 6-6"/>'
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/>',
+  clip: '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>'
 };
 const ic = (n, s = 18) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
@@ -168,13 +170,14 @@ const RP = [
 ];
 
 /* ===== Состояние ===== */
-const S = { v: 1, r: 'own', s: 'dash', cday: 1, per: 'dec', ch: 'Все', sel: 'c1', q: '', cst: 'Все', scat: 'Все', sq: '', dr: 'month', da: '2026-12-01', db: '2026-12-15' };
+const S = { v: 1, r: 'own', s: 'dash', cday: 1, per: 'dec', ch: 'Все', sel: 'c1', q: '', cst: 'Все', scat: 'Все', sq: '', dr: 'month', da: '2026-12-01', db: '2026-12-15', cid: 0, cf: 'all', cmo: 0, cinf: 0, ow: 0, chq: '', draft: '' };
 const LAST = {};
 
 const NAV = [
   { id: 'dash', t: 'Обзор', i: 'grid', g: 'Продажи', r: 'own' },
   { id: 'day', t: 'Мой день', i: 'grid', g: 'Продажи', r: 'mgr' },
   { id: 'leads', t: 'Заявки', i: 'inbox', g: 'Продажи', b: () => LD.filter(l => l.st === 0).length },
+  { id: 'chat', t: 'Чаты', i: 'msg', g: 'Продажи', b: () => waitN() },
   { id: 'cal', t: 'Календарь', i: 'cal', g: 'Продажи' },
   { id: 'clients', t: 'Клиенты', i: 'users', g: 'Продажи' },
   { id: 'ads', t: 'Сквозная аналитика', sh: 'Аналитика', i: 'target', g: 'Маркетинг', r: 'own' },
@@ -313,7 +316,7 @@ const VIEWS = {
       { i: 'wallet', c: 'warn', t: `${dbt.length} клиента должны ${mln(dSum)}`, s: dbt.slice(0, 2).map(c => c.n).join(', ') + '…', act: 'go', arg: 'clients' },
       ...neg.map(c => ({ i: 'alert', c: 'bad', t: `${c.ch}: ${c.n} в минусе`, s: `ROMI ${sgn(cr(c, 'dec').romi)} · потрачено ${tg(c.dec[0])}`, act: 'pick', arg: c.id })),
       { i: 'box', c: 'warn', t: `${low().length} товара заканчиваются на складе`, s: low().slice(0, 2).map(s => s.n).join(', ') + '…', act: 'go', arg: 'stock' },
-      { i: 'msg', c: 'info', t: `${n0} новые заявки ждут ответа`, s: 'Самая давняя пришла 26 минут назад', act: 'go', arg: 'leads' }
+      { i: 'msg', c: 'info', t: (n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'клиент ждёт' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'клиента ждут' : 'клиентов ждут'} ответа в WhatsApp`)(waitN()), s: (w => w ? `Дольше всех ждёт ${w.l.n} — ${wTag(w.x.wm)}` : 'Открыть чаты')(LD.map(l => ({ l, x: chInfo(l) })).filter(r => r.x.wm !== null).sort((a, b) => b.x.wm - a.x.wm)[0]), act: 'chats', arg: 'wait' }
     ];
     return `
 <div class="ph"><div><h1>Добрый день</h1><p>Вторник, 15 декабря. Сегодня ${today.length} выездов, ${n0} новые заявки и ${neg.length} креатива, которые не окупаются.</p></div>
@@ -374,7 +377,7 @@ const VIEWS = {
 </div>
 <div class="grid g3">
   <div class="card"><div class="ch"><div><h3>Ответить сейчас</h3><div class="sub">Новые заявки из рекламы</div></div><a class="lnk" href="#${S.r}-leads">Все заявки ${ic('arrow', 14)}</a></div>
-    ${n0.map(l => `<div class="li"><a class="wa" href="https://wa.me/${l.ph.replace(/\D/g, '')}" target="_blank" rel="noopener" title="Написать в WhatsApp" aria-label="WhatsApp">${ic('msg', 16)}</a><div class="tx"><b>${esc(l.n)} · ${esc(l.city)}</b><span>${esc(l.need)} · ${esc(srcName(l.src))} · ${esc(l.t)}</span></div><button class="mini acc" data-act="mv" data-arg="${l.id}">Взять</button></div>`).join('') || '<p class="sub">Все заявки разобраны</p>'}</div>
+    ${n0.map(l => `<div class="li"><button class="wa" data-act="chat" data-arg="${l.id}" title="Открыть чат" aria-label="Открыть чат">${ic('msg', 16)}</button><div class="tx"><b>${esc(l.n)} · ${esc(l.city)}</b><span>${esc(l.need)} · ${esc(srcName(l.src))} · ${esc(l.t)}</span></div><button class="mini acc" data-act="mv" data-arg="${l.id}">Взять</button></div>`).join('') || '<p class="sub">Все заявки разобраны</p>'}</div>
   <div class="card"><div class="ch"><div><h3>Сегодня выезды</h3><div class="sub">Замеры, монтажи и сервис</div></div><a class="lnk" href="#${S.r}-cal">Календарь ${ic('arrow', 14)}</a></div>
     ${today.map(e => `<div class="li"><span class="tm">${hh(e.s)}</span><div class="tx"><b>${TY[e.ty]} · ${esc(e.c)}</b><span>${esc(e.a)} · ${esc(e.w)}</span></div></div>`).join('')}</div>
   <div class="card"><div class="ch"><div><h3>Задачи</h3><div class="sub">Система собирает их сама</div></div></div>
@@ -391,7 +394,7 @@ const VIEWS = {
         <div>${esc(l.need)}</div>
         <div class="meta"><span class="badge">${esc(srcName(l.src))}</span>${ic('pin', 13)}${esc(l.city)}</div>
         ${l.sum ? `<div class="sum">${tg(l.sum)}</div>` : ''}${l.why ? `<div class="sub">Причина: ${esc(l.why)}</div>` : ''}
-        ${i < 4 ? `<div class="la"><a class="wa" href="https://wa.me/${l.ph.replace(/\D/g, '')}" target="_blank" rel="noopener" title="Открыть чат в WhatsApp" aria-label="WhatsApp">${ic('msg', 16)}</a><div class="sp"></div><button class="mini" data-act="rej" data-arg="${l.id}">Отказ</button><button class="mini acc" data-act="mv" data-arg="${l.id}">${i === 3 ? 'Продано' : i === 2 ? 'Проведён' : i === 1 ? 'На замер' : 'Дальше'} ${ic('arrow', 14)}</button></div>` : ''}
+        ${i < 4 ? `<div class="la"><button class="wa" data-act="chat" data-arg="${l.id}" title="Открыть чат" aria-label="Открыть чат">${ic('msg', 16)}</button><div class="sp"></div><button class="mini" data-act="rej" data-arg="${l.id}">Отказ</button><button class="mini acc" data-act="mv" data-arg="${l.id}">${i === 3 ? 'Продано' : i === 2 ? 'Проведён' : i === 1 ? 'На замер' : 'Дальше'} ${ic('arrow', 14)}</button></div>` : ''}
       </div>`).join('')}</div>`;
     }).join('');
     const t = tot(CR, 'dec');
@@ -702,6 +705,167 @@ function labelTables() {
 let lblQ = 0;
 new MutationObserver(() => { if (!lblQ) lblQ = requestAnimationFrame(() => { lblQ = 0; labelTables(); }); }).observe(document.body, { childList: true, subtree: true });
 
+/* ===== Чаты WhatsApp ===== */
+// Переписка идёт через официальный WhatsApp Business API (YCloud): все сообщения клиента и менеджера хранятся в CRM.
+// Строка — разделитель дня; [время, кто, текст, 1 = ответа не требует]. Кто: c клиент, m менеджер в CRM, p менеджер с телефона, o владелец, s отметка системы.
+const NOWM = 11 * 60 + 35; // сейчас 11:35, 15 декабря
+const CH = {
+  1: ['Сегодня', ['11:31', 'c', 'Здравствуйте! Увидел рекламу в Instagram. Хочу камеры на частный дом, штук 4–6. Сколько будет стоить?']],
+  2: ['Сегодня', ['11:24', 'c', 'Добрый день. Я председатель ОСИ, нужен домофон в подъезд на 40 квартир. Вы работаете с ОСИ?']],
+  3: ['Сегодня', ['11:09', 'c', 'Здравствуйте, нужны откатные ворота с приводом. Дом в Қонаеве, туда выезжаете?'], ['11:12', 'c', 'Ширина проёма примерно 5 метров']],
+  4: ['Сегодня', ['10:18', 'c', 'Салем! Нужны камеры в магазин, 8 штук. Чтобы смотреть с телефона'], ['10:19', 's', 'Новая → В переписке · Айгерим взяла заявку'], ['10:24', 'm', 'Здравствуйте, Арман! Меня зовут Айгерим, компания «Дозор». Какая площадь магазина и есть ли уже проводка?'], ['10:29', 'c', 'Примерно 120 квадратов, проводки нет'], ['10:31', 'm', 'Понятно. Предлагаю бесплатный замер: мастер посмотрит магазин и за полчаса посчитает точную смету. Завтра в 15:00 удобно?'], ['10:34', 'c', 'Да, давайте завтра в 15:00', 1]],
+  5: ['Сегодня', ['09:38', 'c', 'Здравствуйте, сколько стоит видеодомофон в частный дом?'], ['09:43', 'm', 'Здравствуйте, Бахыт! Комплект с вызывной панелью и монтажом — от 89 900 ₸. Точная цена зависит от расстояния от калитки до дома. В Талгар выезжаем бесплатно.'], ['09:47', 'c', 'Скиньте какие есть'], ['09:52', 'm', '🖼 Три варианта: Commax 7", Hikvision 7" и Tantos 10". Самый популярный — первый, у него запись по движению.'], ['09:58', 'c', 'Второй нравится. Подумаю и вечером напишу', 1]],
+  6: ['Сегодня', ['08:34', 'c', 'Хочу Wi-Fi камеру в квартиру, присматривать за няней. Скидка по акции ещё действует?'], ['08:41', 'p', 'Здравствуйте, Светлана! Да, до 20 декабря −15%: камера EZVIZ с установкой выйдет 19 500 ₸ вместо 22 900 ₸. Видео смотрите с телефона.'], ['10:52', 'c', 'А звук она тоже записывает? И что будет, если пропадёт интернет?']],
+  7: ['Вчера', ['15:02', 'c', 'Добрый день! ТОО «Аспан Строй». Нужны 2 турникета на проходную, сотрудников около 60. Нужен счёт на ТОО'], ['15:10', 'm', 'Добрый день! Работаем с ТОО по счёту, выставляем ЭСФ. Чтобы подобрать турникеты и считыватели, нужен замер. Завтра в 10:00 удобно?'], ['15:16', 'c', 'Да, приезжайте. Ул. Суюнбая, 89, спросить Марата'], ['15:17', 's', 'В переписке → Замер назначен · вт, 15 дек, 10:00'], ['15:18', 'm', 'Записала: вторник, 15 декабря, 10:00, ул. Суюнбая, 89. Накануне напомню 🙂'], 'Сегодня', ['08:30', 'm', '✉ Напоминание о замере|Марат, сегодня в 10:00 у вас замер. Мастер позвонит за 30 минут до приезда.'], ['08:44', 'c', 'Ждём', 1]],
+  8: ['13 декабря', ['17:40', 'c', 'Нужно 8 камер и регистратор на склад, ул. Рыскулова 140'], ['17:46', 'm', 'Здравствуйте, Ринат! Склад отапливается? Нужна ли съёмка ночью по периметру?'], ['17:52', 'c', 'Не отапливается, ночью обязательно'], ['17:55', 'm', 'Тогда ставим уличные камеры с ИК-подсветкой. Приглашаю на бесплатный замер: понедельник, 14 декабря, 11:00?'], ['17:56', 'c', 'Ок', 1], ['17:56', 's', 'В переписке → Замер назначен · пн, 14 дек, 11:00']],
+  9: ['Вчера', ['12:05', 'c', 'Здравствуйте! Хочу распашные ворота с пультом, мкр. Алгабас'], ['12:11', 'm', 'Здравствуйте, Алия! Какая ширина ворот и есть ли рядом электричество?'], ['12:20', 'c', '3,5 метра, свет есть'], ['12:23', 'm', 'Отлично, подойдёт привод Nice. Мастер приедет на бесплатный замер — завтра в 12:30 удобно?'], ['12:25', 'c', 'Да', 1], ['12:25', 's', 'В переписке → Замер назначен · вт, 15 дек, 12:30']],
+  10: ['12 декабря', ['10:15', 'c', 'Здравствуйте. ОСИ «Достык 5». Нужны камеры во двор и в 3 подъезда'], ['10:22', 'm', 'Здравствуйте! Записываю на бесплатный замер: 13 декабря в 11:00 подойдёт?'], ['10:30', 'c', 'Да', 1], ['10:30', 's', 'В переписке → Замер назначен'], '13 декабря', ['14:05', 's', 'Замер назначен → Замер проведён · смета 1 180 000 ₸'], ['14:10', 'm', '📎 Смета_ОСИ_Достык5.pdf'], ['14:11', 'm', 'Добрый день! Отправляю смету по итогам замера: 14 камер, 2 регистратора и монтаж — 1 180 000 ₸. Можно оплатить в два этапа.'], ['16:40', 'c', 'Получили. Вынесем на собрание жильцов в четверг и ответим', 1]],
+  11: ['10 декабря', ['18:02', 'c', 'Нужны 4 камеры, чтобы смотреть дом с телефона'], ['18:09', 'm', 'Здравствуйте, Ержан! Запишу на бесплатный замер — 12 декабря в 10:00 удобно?'], ['18:15', 'c', 'Да', 1], ['18:15', 's', 'В переписке → Замер назначен'], '12 декабря', ['11:00', 's', 'Замер назначен → Замер проведён · смета 214 000 ₸'], ['11:20', 'm', '📎 Смета_Ержан.pdf'], ['11:21', 'm', 'Ержан, добрый день! Смета на 4 камеры с доступом с телефона — 214 000 ₸. Монтаж за один день.'], ['11:48', 'c', 'Спасибо, посмотрю', 1]],
+  12: ['Вчера', ['10:02', 'c', 'Здравствуйте, по смете всё устраивает. Когда сможете поставить?'], ['10:06', 'm', 'Асель, отлично! Монтаж — сегодня с 14:00. Предоплата 50% — 93 000 ₸.'], ['10:07', 'm', '✉ Оплата Kaspi|Ссылка на оплату через Kaspi: kaspi.kz/pay/dozor · 93 000 ₸. После оплаты пришлите, пожалуйста, чек.'], ['10:25', 'c', 'Оплатила 👍'], ['10:26', 's', 'Замер проведён → Продажа · 186 000 ₸, предоплата 93 000 ₸'], ['10:27', 'm', 'Спасибо! Мастер Данияр будет у вас в 14:00.'], ['10:30', 'c', 'Спасибо, ждём!', 1]],
+  13: ['10 декабря', ['16:00', 'c', 'Смета устраивает, давайте ставить ворота и камеры'], ['16:05', 's', 'Замер проведён → Продажа · 412 000 ₸'], ['16:06', 'm', 'Отлично, Тимур! Монтаж — завтра, 11 декабря, с 9:00. Мастера Ерлан и Руслан.'], ['16:10', 'c', '👍', 1]],
+  14: ['13 декабря', ['19:10', 'c', 'Сколько стоит камера на дачу?'], ['19:15', 'm', 'Здравствуйте! Уличная камера с установкой — от 45 000 ₸. Если на даче нет интернета, поставим камеру с сим-картой.'], ['19:40', 'c', 'Дороговато, подумаю', 1], ['19:41', 's', 'В переписке → Отказ · причина: дорого']],
+  15: ['11 декабря', ['12:00', 'c', 'Комплект из 4 камер по акции сколько стоит?'], ['12:04', 'm', 'Здравствуйте, Марина! Комплект с регистратором и монтажом — 169 000 ₸ вместо 199 000 ₸.'], ['12:30', 'c', 'Я уже купила сама на маркетплейсе, спасибо', 1], ['12:31', 's', 'В переписке → Отказ · купила сама']]
+};
+// Переписка клиента из показа «Как это работает» растёт вместе с его этапом
+const chTL = st => [
+  'Сегодня', ['11:34', 'c', 'Здравствуйте! Сколько стоит домофон и 2 камеры в частный дом?'],
+  ...(st >= 1 ? [['11:37', 's', 'Новая → В переписке · автоматически после первого ответа'], ['11:37', 'm', 'Здравствуйте, Даурен! Зависит от двора и проводки. Приедем на бесплатный замер — когда вам удобно?'], ['11:39', 'c', 'Завтра после 15:00 👍', 1]] : []),
+  ...(st >= 2 ? [['11:41', 's', 'В переписке → Замер назначен · ср, 16 дек, 15:00'], ['11:41', 'm', '✉ Запись на замер|Даурен, записали вас на бесплатный замер: среда, 16 декабря, 15:00. Адрес: мкр. Каменское плато, ул. Тау, 18.']] : []),
+  ...(st >= 3 ? ['16 декабря', ['16:10', 's', 'Замер назначен → Замер проведён · смета 268 000 ₸'], ['16:12', 'm', '📎 Смета_Даурен.pdf'], ['16:20', 'c', 'Всё устраивает. Когда сможете поставить?']] : []),
+  ...(st >= 4 ? [['16:25', 's', 'Замер проведён → Продажа · 268 000 ₸, предоплата 134 000 ₸'], ['16:26', 'm', 'Спасибо, Даурен! Монтаж — пятница, 18 декабря, с 10:00.'], ['16:30', 'c', 'Отлично, ждём', 1]] : [])
+];
+const TPL = [
+  ['Приветствие', 'Здравствуйте, {n}! Меня зовут Айгерим, компания «Дозор». Подскажите, какой у вас объект: дом, квартира или бизнес?'],
+  ['Запись на замер', '{n}, приглашаем на бесплатный замер: мастер посмотрит объект и за 30 минут посчитает точную смету. Когда вам удобно?'],
+  ['Смета', '{n}, отправляю смету по итогам замера. Если есть вопросы по составу — отвечу здесь.'],
+  ['Оплата Kaspi', '{n}, ссылка на оплату через Kaspi: kaspi.kz/pay/dozor. После оплаты пришлите, пожалуйста, чек.'],
+  ['Отзыв', '{n}, спасибо, что выбрали нас! Оцените, пожалуйста, работу мастеров в 2ГИС — это нам очень поможет.']
+];
+const RPL = ['Хорошо, спасибо!', 'Понятно 👍', 'Спасибо, подумаю и напишу', 'Договорились'];
+let CLK = NOWM;
+const clk = () => { CLK++; return `${String(Math.floor(CLK / 60)).padStart(2, '0')}:${String(CLK % 60).padStart(2, '0')}`; };
+const tmM = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const dAge = d => d === 'Сегодня' ? 0 : d === 'Вчера' ? 1 : DAY - parseInt(d, 10);
+const fname = l => /[«"]/.test(l.n) ? l.n : l.n.split(' ')[0];
+const avc = n => `--h:${[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) * 47 % 360}`;
+const ini = n => n.replace(/[«»"ТОО]|ОСИ/g, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n[0];
+// Вся переписка заявки: сохранённая история + то, что написали в этой сессии
+function msgsOf(l) {
+  const base = l.id === TL.id ? chTL(l.st) : CH[l.id] || ['Сегодня', [l.tm0 || '11:35', 'c', `Здравствуйте! ${l.need}`]];
+  const out = [], mx = l.mx || [];
+  let day = '';
+  for (const e of base) { if (typeof e === 'string') { day = e; continue; } out.push({ day, tm: e[0], w: e[1], tx: e[2], ok: !!e[3] }); }
+  mx.forEach(m => out.push({ day: 'Сегодня', ...m }));
+  return out;
+}
+// Сводка по чату: ждёт ли клиент, сколько минут, как быстро ответили первый раз
+function chInfo(l) {
+  const ms = msgsOf(l), real = ms.filter(m => m.w !== 's'), last = real[real.length - 1];
+  const wait = !!last && last.w === 'c' && !last.ok && l.st < 5;
+  const wm = wait && last.day === 'Сегодня' ? NOWM - tmM(last.tm) : null;
+  const fc = real.find(m => m.w === 'c'), fr = fc && real.find(m => m.w !== 'c' && (m.day !== fc.day || tmM(m.tm) >= tmM(fc.tm)));
+  const first = fc && fr && fr.day === fc.day ? tmM(fr.tm) - tmM(fc.tm) : null;
+  const lc = [...real].reverse().find(m => m.w === 'c');
+  const age = lc ? dAge(lc.day) : 9, open = !lc || age < 0 || age === 0 || (age === 1 && tmM(lc.tm) > NOWM);
+  return { ms, last, wait, wm, first, open, unread: wait ? (k => k < 0 ? real.length : k)(real.slice().reverse().findIndex(m => m.w !== 'c')) : 0, nOut: real.filter(m => m.w !== 'c').length, nIn: real.filter(m => m.w === 'c').length, key: (last ? (dAge(last.day) * -1440 + tmM(last.tm)) : 0) };
+}
+const waitN = () => LD.filter(l => chInfo(l).wait).length;
+const note = (l, tx) => { (l.mx = l.mx || []).push({ tm: clk(), w: 's', tx }); };
+const mvTo = (l, to, extra = '') => { const f = l.st; l.st = to; note(l, `${STAGES[f]} → ${STAGES[to]}${extra}`); };
+const wTag = m => m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ч ${m % 60 ? (m % 60) + ' мин' : ''}`.trim();
+const dShort = d => d === 'Сегодня' ? '' : d === 'Вчера' ? 'вчера' : d.replace(' декабря', ' дек');
+
+function bubble(m, own) {
+  if (m.w === 's') return `<div class="mn">${ic('arrow', 12)}<span>${esc(m.tx)}</span><time>${m.tm}</time></div>`;
+  const out = m.w !== 'c';
+  let body = esc(m.tx), cls = '';
+  if (m.tx.startsWith('✉ ')) { const [n, t] = m.tx.slice(2).split('|'); body = `<span class="tpl">${ic('file', 12)}Шаблон «${esc(n)}»</span>${esc(t)}`; }
+  else if (m.tx.startsWith('📎 ')) { cls = ' fl'; body = `<span class="fi">${ic('file', 20)}</span><span><b>${esc(m.tx.replace(/^\S+\s/, ''))}</b><small>PDF · 240 КБ</small></span>`; }
+  else if (m.tx.startsWith('🖼 ')) { body = `<span class="ph3">${['Commax', 'Hikvision', 'Tantos'].map(x => `<i>${ic('cam', 18)}<s>${x}</s></i>`).join('')}</span>${esc(m.tx.replace(/^\S+\s/, ''))}`; }
+  const who = m.w === 'p' ? 'с телефона' : m.w === 'o' ? 'Владелец' : own && out ? 'Айгерим' : '';
+  return `<div class="mb ${out ? 'out' : 'in'}${cls}${m.fresh ? ' fresh' : ''}">${who ? `<em>${who}</em>` : ''}<div class="bt">${body}</div><span class="mt">${m.tm}${out ? `<i class="tk${m.fresh ? '' : ' rd'}">${ic('check', 12)}${ic('check', 12)}</i>` : ''}</span></div>`;
+}
+
+VIEWS.chat = function () {
+  const own = S.r === 'own';
+  const all = LD.map(l => ({ l, x: chInfo(l) })).sort((a, b) => b.x.key - a.x.key);
+  const q = (S.chq || '').toLowerCase();
+  const F = { all: () => true, wait: r => r.x.wait, work: r => r.l.st >= 1 && r.l.st <= 3, done: r => r.l.st >= 4 };
+  const list = all.filter(F[S.cf || 'all']).filter(r => !q || (r.l.n + r.l.ph + r.l.need).toLowerCase().includes(q));
+  if (!LD.some(l => l.id === S.cid)) S.cid = all[0]?.l.id;
+  const l = LD.find(x => x.id === S.cid), x = chInfo(l);
+  const W = all.filter(r => r.x.wait), late = W.filter(r => r.x.wm !== null && r.x.wm > 10);
+  const fr = all.map(r => r.x.first).filter(v => v !== null), avgF = fr.length ? Math.round(fr.reduce((a, b) => a + b, 0) / fr.length) : 0;
+  let day = '';
+  const msgs = x.ms.map(m => { const d = m.day !== day ? `<div class="cd"><span>${m.day}</span></div>` : ''; day = m.day; return d + bubble(m, own); }).join('');
+  const ev = EV.find(e => e.ty === 'zam' && e.c === l.n);
+  const nextL = ['Взять в работу', 'Записать на замер', 'Замер проведён', 'Оформить продажу'][l.st];
+  const canWrite = !own || S.ow;
+  const fl = (k, t, n) => `<button class="chip${(S.cf || 'all') === k ? ' on' : ''}" data-act="cf" data-arg="${k}">${t}${n !== undefined ? ` <b>${n}</b>` : ''}</button>`;
+  return `
+<div class="ph"><div><h1>Чаты</h1><p>${own ? `Вся переписка менеджера с клиентами в WhatsApp. Первый ответ в среднем за ${avgF} мин, сейчас ждут ответа ${W.length}${late.length ? `, из них дольше 10 минут — ${late.length}` : ''}.` : `WhatsApp прямо в CRM: пишите клиенту и двигайте заявку по воронке, не выходя из чата. Ждут ответа: ${W.length}.`}</p></div>
+<div class="pa"><span class="wbadge">${ic('msg', 14)}WhatsApp Business · +7 727 555 00 77 · подключён</span></div></div>
+<div class="chatw${S.cmo ? ' open' : ''}${S.cinf ? ' info' : ''}">
+  <section class="chl card" aria-label="Список чатов">
+    <div class="chs"><span class="csr">${ic('search', 16)}<input id="chq" placeholder="Имя, телефон, запрос" value="${esc(S.chq || '')}" aria-label="Поиск по чатам"></span>
+      <div class="chips">${fl('all', 'Все')}${fl('wait', 'Ждут ответа', W.length)}${fl('work', 'В работе')}${fl('done', 'Закрытые')}</div></div>
+    <div class="cll">${list.map(({ l: c, x: i }) => {
+      const lm = i.last, pre = lm && lm.w !== 'c' ? (own ? (lm.w === 'o' ? 'Вы: ' : 'Айгерим: ') : 'Вы: ') : '';
+      const txt = lm ? lm.tx.replace(/^✉ ([^|]+)\|/, 'Шаблон «$1»: ').replace(/^📎 /, '📎 ').replace(/^🖼 /, 'Фото: ') : '';
+      return `<button class="ci${c.id === l.id ? ' on' : ''}" data-act="chat" data-arg="${c.id}"><span class="cav" style="${avc(c.n)}">${esc(ini(c.n))}</span>
+      <span class="cm"><span class="r1"><b>${esc(c.n)}</b><time>${lm ? (dShort(lm.day) || lm.tm) : ''}</time></span>
+      <span class="r2"><span class="lt">${esc(pre + txt)}</span>${i.wait ? `<i class="ub${i.wm !== null && i.wm > 10 ? ' late' : ''}">${i.unread}</i>` : ''}</span>
+      <span class="r3">${badge(STAGES[c.st], c.st === 5 ? 'bad' : c.st === 4 ? 'good' : c.st >= 2 ? 'warn' : c.st === 1 ? 'info' : '', false)}${i.wait && i.wm !== null ? `<span class="wt${i.wm > 10 ? ' late' : ''}">ждёт ${wTag(i.wm)}</span>` : i.wait ? '<span class="wt">ждёт ответа</span>' : ''}</span></span></button>`;
+    }).join('') || '<p class="sub" style="padding:16px">Ничего не нашлось</p>'}</div>
+  </section>
+  <section class="chm card" aria-label="Переписка">
+    <header class="chh"><button class="ib bk" data-act="cback" aria-label="К списку чатов">${ic('arrow', 18)}</button><span class="cav" style="${avc(l.n)}">${esc(ini(l.n))}</span>
+      <div class="tx"><b>${esc(l.n)}</b><span>${esc(l.ph)} · ${esc(srcName(l.src))}</span></div>
+      ${badge(STAGES[l.st], l.st === 5 ? 'bad' : l.st === 4 ? 'good' : l.st >= 2 ? 'warn' : 'info', false)}
+      <button class="ib inf" data-act="cinfo" aria-label="Карточка заявки">${ic('file', 18)}</button></header>
+    <div class="cmsg" id="cmsg">${msgs}</div>
+    <footer class="chf">
+      ${!x.open ? `<div class="w24">${ic('alert', 16)}<span>Клиент не писал больше 24 часов. WhatsApp разрешает начать разговор только шаблоном — выберите его ниже.</span></div>` : ''}
+      ${canWrite ? `<div class="tpls">${TPL.map(([n], i) => `<button class="chip" data-act="tpl" data-arg="${i}">${n}</button>`).join('')}</div>
+      <form class="cmp" id="cmp"><button type="button" class="ib" data-act="att" aria-label="Прикрепить файл">${ic('clip', 18)}</button><textarea id="ctx" rows="1" placeholder="${x.open ? (own ? 'Вы пишете от имени компании' : 'Сообщение клиенту') : 'Только шаблон: окно 24 часа закрыто'}"${x.open ? '' : ' disabled'} aria-label="Сообщение"></textarea><button class="btn snd" aria-label="Отправить"${x.open ? '' : ' disabled'}>${ic('send', 18)}</button></form>`
+      : `<div class="ro">${ic('users', 16)}<span>Переписку ведёт Айгерим. Вы видите каждое её сообщение в реальном времени.</span><button class="mini" data-act="cown">Написать самому</button></div>`}
+    </footer>
+  </section>
+  <aside class="chp card" aria-label="Карточка заявки">
+    <button class="ib bk2" data-act="cinfo" aria-label="Назад к переписке">${ic('x', 16)}</button>
+    <div class="cph"><span class="cav lg" style="${avc(l.n)}">${esc(ini(l.n))}</span><b>${esc(l.n)}</b><span>${esc(l.ph)} · ${esc(l.city)}</span></div>
+    <dl class="kv"><dt>Запрос</dt><dd>${esc(l.need)}</dd><dt>Источник</dt><dd>${esc(srcName(l.src))}</dd>
+      ${ev ? `<dt>Замер</dt><dd>${WEEK[ev.d]}, ${14 + ev.d} дек, ${hh(ev.s)}</dd>` : ''}${l.sum ? `<dt>Смета</dt><dd><b>${tg(l.sum)}</b></dd>` : ''}${l.why ? `<dt>Отказ</dt><dd>${esc(l.why)}</dd>` : ''}</dl>
+    ${own ? `<div class="ctl"><h4>Контроль переписки</h4>
+      <div><span>Первый ответ</span><b class="${x.first === null ? '' : x.first <= 10 ? 'good-t' : 'bad-t'}">${x.first === null ? (x.wait ? 'ещё нет' : '—') : x.first + ' мин'}</b></div>
+      <div><span>Сообщений</span><b>${x.nIn} от клиента · ${x.nOut} от менеджера</b></div>
+      <div><span>Сейчас</span><b class="${x.wait ? (x.wm !== null && x.wm > 10 ? 'bad-t' : 'warn-t') : 'good-t'}">${x.wait ? `клиент ждёт${x.wm !== null ? ' ' + wTag(x.wm) : ''}` : l.st >= 4 ? 'сделка закрыта' : 'ответ дан'}</b></div>
+      <p class="sub">Цель — ответить на новую заявку за 10 минут. Если клиент ждёт дольше, чат подсвечивается красным.</p></div>` : ''}
+    <h4>Этап воронки</h4>
+    <div class="stg">${STAGES.slice(0, 5).map((s, i) => `<button class="${l.st === 5 ? '' : i < l.st ? 'done' : i === l.st ? 'cur' : ''}" data-act="cstg" data-arg="${l.id}:${i}"><i>${i < l.st && l.st !== 5 ? ic('check', 12) : ''}</i>${s}</button>`).join('')}</div>
+    <div class="cpa">${l.st < 4 ? `<button class="btn" data-act="cmv" data-arg="${l.id}">${nextL} ${ic('arrow', 16)}</button><button class="mini" data-act="crej" data-arg="${l.id}">Отказ</button>` : l.st === 5 ? `<button class="btn ghost" data-act="cstg" data-arg="${l.id}:1">Вернуть в работу</button>` : `<p class="sub">Продажа оформлена. Клиент — в базе, монтаж — в календаре.</p>`}</div>
+  </aside>
+</div>`;
+};
+
+function sendMsg(tx, tplName) {
+  const l = LD.find(x => x.id === S.cid); if (!l || !tx.trim()) return;
+  const w = S.r === 'own' ? 'o' : 'm';
+  const m = { tm: clk(), w, tx: tplName ? `✉ ${tplName}|${tx}` : tx.trim(), fresh: true };
+  (l.mx = l.mx || []).push(m);
+  if (l.st === 0) { note(l, 'Новая → В переписке · автоматически после первого ответа'); l.st = 1; }
+  S.draft = ''; render(); refreshNav();
+  setTimeout(() => { m.fresh = false; const t = $('#cmsg .mb.fresh .tk'); if (t) { t.classList.add('rd'); t.closest('.mb').classList.remove('fresh'); } }, 1400);
+  if (l.rp) return; l.rp = 1;
+  setTimeout(() => {
+    if (S.s === 'chat' && S.cid === l.id) { const b = $('#cmsg'); if (b) { b.insertAdjacentHTML('beforeend', '<div class="mb in typing"><div class="bt"><i></i><i></i><i></i></div></div>'); b.scrollTop = b.scrollHeight; } }
+  }, 1500);
+  setTimeout(() => {
+    l.mx.push({ tm: clk(), w: 'c', tx: RPL[l.id % RPL.length], ok: true });
+    if (S.s === 'chat') { const keep = $('#ctx')?.value; render(); if (keep) $('#ctx').value = keep; }
+  }, 3600);
+}
+
 /* ===== Рендер ===== */
 const view = $('#view');
 function render(still = true) {
@@ -716,6 +880,17 @@ function render(still = true) {
   bindView();
 }
 function bindView() {
+  const cmsg = $('#cmsg', view); if (cmsg) cmsg.scrollTop = cmsg.scrollHeight;
+  const cmp = $('#cmp', view);
+  if (cmp) {
+    const ta = $('#ctx', cmp), autoH = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
+    ta.value = S.draft || ''; autoH();
+    ta.addEventListener('input', () => { S.draft = ta.value; autoH(); });
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); cmp.requestSubmit(); } });
+    cmp.addEventListener('submit', e => { e.preventDefault(); if (!ta.value.trim()) return; sendMsg(ta.value); const t = $('#ctx'); if (t && matchMedia('(min-width:821px)').matches) t.focus(); });
+  }
+  const chq = $('#chq', view);
+  if (chq) chq.addEventListener('input', e => { S.chq = e.target.value; render(); const q = $('#chq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); });
   const cq = $('#cq', view);
   if (cq) cq.addEventListener('input', e => { S.q = e.target.value; $('#ctb').innerHTML = clientRows(); });
   const sq = $('#sq', view);
@@ -807,7 +982,7 @@ function saleForm(l) {
     CL.unshift({ n: d.n, ph: d.ph, city: d.city, adr: d.adr || '—', type: d.type, o: d.o, sum, src: d.src, d: DAY, st: 'Новый', buy, it: [], pts: Math.max(0, +d.pts || 0), mat: 0, ext: [], paid: Math.min(sum, Math.max(0, +d.paid || 0)) });
     const c = crBy(d.src); if (c) { c.dec[3]++; c.dec[4] += sum; }
     DEC.rev += sum; DEC.o++; addPurchase(rowsSum(buy));
-    if (l) l.st = 4;
+    if (l) mvTo(l, 4, ` · ${tg(sum)}`);
     render();
     toast(`${ic('check', 16)}Продажа на ${tg(sum)} и закупка ${tg(rowsSum(buy))} записаны`);
   }, fd => {
@@ -836,10 +1011,16 @@ function zamForm(l) {
     { k: 'w', l: 'Кто едет', t: 'select', o: ['Айгерим', 'Ерлан', 'Данияр', 'Ерлан, Руслан'] }
   ], d => {
     EV.push({ d: +d.d, s: +d.s, du: d.ty === 'mon' ? 3 : 1, ty: d.ty, c: d.c, a: d.a, w: d.w });
-    if (l) l.st = 2;
-    if (S.s === 'cal') render(); else go('cal');
+    if (l) mvTo(l, 2, ` · ${WEEK[+d.d].toLowerCase()}, ${14 + +d.d} дек, ${hh(+d.s)}`);
+    if (S.s === 'cal' || S.s === 'chat') render(); else go('cal');
     toast(`${ic('check', 16)}${TY[d.ty]} записан: ${WEEK[+d.d]}, ${hh(+d.s)}`);
   });
+}
+// Замер проведён: менеджер вписывает сумму сметы
+function doneForm(l) {
+  form(`Замер проведён: ${l.n}`, 'Сумма сметы появится в карточке и в колонке «Замер проведён». Клиенту можно сразу отправить смету в чат.', [
+    { k: 'sum', l: 'Сумма сметы, ₸', t: 'number', req: 1, v: l.sum }
+  ], d => { l.sum = Math.max(0, +d.sum || 0); mvTo(l, 3, ` · смета ${tg(l.sum)}`); render(); toast(`${ic('check', 16)}${esc(l.n)} → Замер проведён`); });
 }
 function expForm() {
   form('Новый расход', 'Расход сразу уменьшит прибыль месяца.', [
@@ -1017,6 +1198,28 @@ const ACT = {
   cper: v => { S.per = v; render(); crCard(S.sel); },
   coff: id => { const c = crBy(id); c.off = !c.off; render(); crCard(id); toast(c.off ? `${ic('pause', 16)}Креатив помечен к остановке` : `${ic('check', 16)}Креатив снова в работе`); },
   per: p => { S.per = p; render(); },
+  chat: id => { if (+id !== S.cid) S.draft = ''; Object.assign(S, { cid: +id, cmo: 1, cinf: 0, ow: 0 }); if (S.s !== 'chat') go('chat'); else render(); },
+  chats: f => { Object.assign(S, { cf: f || 'all', cmo: 0, cinf: 0 }); go('chat'); },
+  cf: f => { S.cf = f; render(); },
+  cback: () => { S.cmo = 0; render(); },
+  cinfo: () => { S.cinf = !S.cinf; render(); },
+  cown: () => { S.ow = 1; render(); $('#ctx')?.focus(); },
+  tpl: i => {
+    const l = LD.find(x => x.id === S.cid), [n, t] = TPL[+i], tx = t.replace('{n}', fname(l)), ta = $('#ctx');
+    if (ta && !ta.disabled) { ta.value = tx; S.draft = tx; ta.dispatchEvent(new Event('input')); ta.focus(); }
+    else { sendMsg(tx, n); toast(`${ic('check', 16)}Шаблон «${n}» отправлен`); }
+  },
+  att: () => toast('Здесь прикрепляют фото, PDF со сметой или голосовое — клиент получит их в WhatsApp.'),
+  cstg: a => {
+    const [id, to] = a.split(':').map(Number), l = LD.find(x => x.id === id); if (!l || l.st === to) return;
+    if (to === 2 && l.st < 2) return zamForm(l);
+    if (to === 3 && l.st < 3) return doneForm(l);
+    if (to === 4) return saleForm(l);
+    if (l.st === 5) l.why = '';
+    mvTo(l, to); render(); toast(`${esc(l.n)} → ${STAGES[to]}`);
+  },
+  cmv: id => ACT.mv(id),
+  crej: id => ACT.rej(id),
   dpo: (a, el) => { const m = el.nextElementSibling, o = m.hidden; m.hidden = !o; el.setAttribute('aria-expanded', o); if (o) ($('.on', m) || $('button', m)).focus(); },
   dr: k => { S.dr = k; render(); },
   dra: () => {
@@ -1036,9 +1239,10 @@ const ACT = {
     const l = LD.find(x => x.id === +id); if (!l) return;
     if (l.st === 3) return saleForm(l);
     if (l.st === 1) return zamForm(l);
-    l.st++; render(); toast(`${esc(l.n)} → ${STAGES[l.st]}`);
+    if (l.st === 2) return doneForm(l);
+    mvTo(l, l.st + 1); render(); toast(`${esc(l.n)} → ${STAGES[l.st]}`);
   },
-  rej: id => { const l = LD.find(x => x.id === +id); if (!l) return; l.st = 5; l.why = 'Отметил менеджер'; render(); toast(`${esc(l.n)} → отказ`); },
+  rej: id => { const l = LD.find(x => x.id === +id); if (!l) return; l.why = 'Отметил менеджер'; mvTo(l, 5); render(); toast(`${esc(l.n)} → отказ`); },
   csv: async () => {
     const lines = [['Месяц', 'Выручка', 'Реклама', 'Прочие расходы', 'Прибыль', 'Продажи'].join('\t'), ...MON.map(m => [m.m, Math.round(m.rev), Math.round(m.ad), Math.round(m.cost), Math.round(profit(m)), m.o].join('\t'))].join('\n');
     try { await navigator.clipboard.writeText(lines); toast(`${ic('check', 16)}Таблица скопирована. Вставьте её в Excel.`); } catch { toast('Браузер не дал скопировать. Выделите таблицу вручную.'); }
@@ -1091,7 +1295,7 @@ const TS_ALL = [
   { lv: 0, r: 'mgr', s: 'day', t: 'Путь одного клиента', x: 'Пройдём весь процесс на примере. Даурен листает Instagram и видит рекламу компании. Нажимайте «Дальше»: система сама сделает каждый шаг, а вы увидите, что в этот момент видят менеджер и владелец.',
     ex: `<div class="tad"><span>Instagram · Reels · реклама</span><b>«Кто ворует посылки из подъезда?»</b><i>${ic('msg', 14)}Написать в WhatsApp</i></div>` },
   { lv: 1, r: 'mgr', s: 'day', t: 'Заявка пришла с рекламы', x: 'Даурен нажал «Написать в WhatsApp» под рекламой. Заявка сама появилась у менеджера в «Ответить сейчас» с пометкой, с какого креатива она пришла. У креатива +1 заявка.', f: () => has('.li', TL.n) },
-  { lv: 2, r: 'mgr', s: 'leads', t: 'Менеджер отвечает в WhatsApp', x: 'Айгерим отвечает клиенту прямо из CRM и предлагает бесплатный замер. Карточка переехала в колонку «В переписке».', ex: chat, f: () => has('.lc', TL.n) },
+  { lv: 2, r: 'mgr', s: 'chat', cid: TL.id, t: 'Менеджер отвечает в WhatsApp', x: 'Айгерим отвечает клиенту прямо в CRM, в разделе «Чаты». После первого ответа заявка сама переехала в «В переписке» — это видно отметкой в переписке.', f: () => $('.chm') },
   { lv: 2, r: 'mgr', s: 'leads', t: 'Записывает на замер', x: 'Менеджер нажимает «На замер». Имя уже из заявки, остаётся вписать адрес, день и время и выбрать, кто едет. Нажмите «Дальше» — запись сохранится.', m: () => zamForm({ ...TL }), f: () => $('.dlg') },
   { lv: 3, r: 'mgr', s: 'cal', cday: TL.zd, t: 'Замер в календаре', x: 'Выезд стоит в среду, 16 декабря, в 15:00. Его видят и менеджер, и замерщик. Заявка в воронке перешла в «Замер назначен».', f: () => has('.cg .dc.sel .ev', TL.n) },
   { lv: 4, r: 'mgr', s: 'leads', t: 'Замер проведён — есть смета', x: 'На месте замерщик посчитал смету: 268 000 ₸. Менеджер отмечает «Замер проведён» и отправляет клиенту смету. Карточка переходит в эту колонку с суммой.', f: () => has('.lc', TL.n) },
@@ -1111,7 +1315,8 @@ const TS_MGR = [
   { lv: 1, r: 'mgr', s: 'day', t: 'Новая заявка — ответить за 10 минут', x: 'Заявка с рекламы сама появилась в «Ответить сейчас»: имя, город, что нужно, с какой рекламы и сколько минут ждёт ответа. Чем быстрее ответ, тем выше шанс продажи. Время ответа видит и владелец.', f: () => has('.li', TL.n) },
   { lv: 1, r: 'mgr', s: 'leads', t: 'Если клиент позвонил', x: 'Не все пишут в WhatsApp. Если клиент позвонил или пришёл по рекомендации, менеджер нажимает «Новая заявка» и вносит имя, телефон, город, откуда клиент и что ему нужно. Дальше заявка идёт по тем же этапам.', m: () => leadForm(), f: () => $('.dlg') },
   { lv: 1, r: 'mgr', s: 'leads', t: 'Доска заявок', x: 'Все заявки разложены по этапам: Новая → В переписке → Замер назначен → Замер проведён → Продажа. Под доской видно, какой процент клиентов доходит до следующего этапа. Менеджер двигает карточку вправо кнопкой «Дальше», поэтому в любой момент видно, кто из клиентов на каком шаге.', f: () => $('.kb .col') },
-  { lv: 2, r: 'mgr', s: 'leads', t: 'Переписка в WhatsApp', x: 'Менеджер берёт заявку в работу и пишет клиенту прямо из карточки, номер искать не нужно. Уточняет объект и задачу, предлагает бесплатный замер. Карточка переехала в «В переписке».', ex: chat, f: () => has('.lc', TL.n) },
+  { lv: 2, r: 'mgr', s: 'chat', cid: TL.id, t: 'Переписка в WhatsApp', x: 'Весь WhatsApp — внутри CRM, в разделе «Чаты». Менеджер уточняет объект, отвечает готовыми шаблонами и предлагает бесплатный замер. После первого ответа заявка сама переходит в «В переписке».', f: () => $('.chm') },
+  { lv: 2, r: 'mgr', s: 'chat', cid: TL.id, cinf: 1, t: 'Воронка прямо из чата', x: 'Справа — карточка заявки: откуда клиент, что хочет, этапы воронки. Менеджер жмёт «Записать на замер», «Замер проведён» или «Оформить продажу», не выходя из переписки. Каждый шаг остаётся отметкой в чате.', f: () => $('.chp') },
   { lv: 2, r: 'mgr', s: 'leads', t: 'Запись на замер', x: 'Клиент согласен — менеджер нажимает «На замер». Имя уже подставлено. Остаётся вписать адрес, выбрать день, время (шаг 30 минут), что делаем — замер, монтаж или сервис — и кто едет.', m: () => zamForm({ ...TL }), f: () => $('.dlg') },
   { lv: 3, r: 'mgr', s: 'cal', cday: TL.zd, t: 'Замер в календаре', x: 'Выезд встал в календарь на среду, 15:00. Его видят менеджер и тот, кто едет. По календарю видно, кто из мастеров свободен, и выезды не накладываются друг на друга.', f: () => has('.cg .dc.sel .ev', TL.n) },
   { lv: 4, r: 'mgr', s: 'leads', t: 'Замер проведён — смета клиенту', x: 'Замерщик посчитал смету: 268 000 ₸. Менеджер нажимает «Проведён», отправляет клиенту смету, и карточка встаёт в колонку «Замер проведён» с суммой. Сумма в колонке — это деньги, которые ещё можно заработать.', f: () => has('.lc', TL.n) },
@@ -1121,6 +1326,7 @@ const TS_MGR = [
   { lv: 5, r: 'mgr', s: 'clients', t: 'Клиент в базе', x: 'После сохранения клиент сам попал в базу: имя, телефон, адрес, заказ, сумма и с какой рекламы пришёл. Заявка ушла в «Продажа», продажа засчиталась менеджеру и рекламе.', f: () => has('.tbl tbody tr', TL.n) },
   { lv: 6, r: 'mgr', s: 'cal', cday: 4, t: 'Монтаж в календаре', x: 'Менеджер ставит монтаж на пятницу, 14:00, на мастера Данияра. Мастер закупается по списку и едет на объект. Если на месте что-то докупили, менеджер добавит это в карточку клиента.', f: () => has('.cg .dc.sel .ev', TL.n) },
   { lv: 6, r: 'mgr', s: 'clients', t: 'Оплата и расходы по клиенту', x: 'В карточке видно сумму, закупку, сколько оплачено и сколько осталось. Когда клиент доплачивает, менеджер нажимает «Внести оплату». Здесь же — «Добавить закупку», «Со склада» и «Другой расход». Прибыль компании менеджер не видит.', m: () => clientCard(tCli()), f: () => [$('.dlg .pb'), $('.dlg .fa')] },
+  { lv: 6, r: 'own', s: 'chat', cid: 6, t: 'Владелец видит всю переписку', x: 'В кабинете владельца тот же раздел «Чаты»: каждый диалог менеджера, время первого ответа и кто сейчас ждёт. Светлана ждёт ответа 43 минуты — чат подсвечен красным. При необходимости владелец может написать клиенту сам.', f: () => [$('.chl'), $('.chp .ctl') || $('.chm')] },
   { lv: 6, r: 'mgr', s: 'day', t: 'Итог: продажи и зарплата', x: 'Продажа сразу добавилась в «Мои продажи», а к зарплате — 3% от суммы заказа, в этом случае +8 040 ₸. Менеджер видит, сколько заработал и сколько осталось до плана, а владелец — всю его работу без отчётов.', f: () => $('.grid.k5'), ex: chainM }
 ];
 const SHOWS = { all: TS_ALL, mgr: TS_MGR };
@@ -1146,6 +1352,7 @@ function tourStep(i) {
   for (let k = 0; k < st.lv; k++) TA[k]();
   Object.assign(S, { per: 'dec', ch: 'Все', cst: 'Все', q: '', sq: '', scat: 'Все', sel: 'c1', dr: 'month' });
   if (st.cday !== undefined) S.cday = st.cday;
+  if (st.cid) Object.assign(S, { cid: st.cid, cmo: 1, cinf: st.cinf || 0, ow: 0, cf: 'all', chq: '', draft: '' });
   tourNav(st.r, st.s);
   if (st.m) { st.m(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
   const last = T.i === TS.length - 1;
