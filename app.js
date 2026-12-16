@@ -43,7 +43,10 @@ const I = {
   upr: '<path d="M7 17 17 7M7 7h10v10"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
   send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/>',
-  clip: '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>'
+  clip: '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/>',
+  edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'
 };
 const ic = (n, s = 18) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
@@ -170,7 +173,7 @@ const RP = [
 ];
 
 /* ===== Состояние ===== */
-const S = { v: 1, r: 'own', s: 'dash', cday: 1, per: 'dec', ch: 'Все', sel: 'c1', q: '', cst: 'Все', scat: 'Все', sq: '', dr: 'month', da: '2026-12-01', db: '2026-12-15', cid: 0, cf: 'all', cmo: 0, cinf: 0, ow: 0, chq: '', draft: '' };
+const S = { v: 1, r: 'own', s: 'dash', cday: 1, per: 'dec', ch: 'Все', sel: 'c1', q: '', cst: 'Все', scat: 'Все', sq: '', dr: 'month', da: '2026-12-01', db: '2026-12-15', hl: 0, cid: 0, cf: 'all', cmo: 0, cinf: 0, ow: 0, chq: '', draft: '' };
 const LAST = {};
 
 const NAV = [
@@ -352,7 +355,7 @@ const VIEWS = {
 <div class="grid g3">
   <div class="card"><div class="ch"><div><h3>Какие креативы окупаются</h3><div class="sub">ROMI · ${R.lbl} · нажмите, чтобы открыть</div></div></div>${romiBars(paid(CR), 'cur')}</div>
   <div class="card"><div class="ch"><div><h3>Сегодня в календаре</h3><div class="sub">Замеры, монтажи и сервис</div></div><a class="lnk" href="#${S.r}-cal">Неделя ${ic('arrow', 14)}</a></div>
-    ${today.map(e => `<div class="li"><span class="tm">${hh(e.s)}</span><div class="tx"><b>${TY[e.ty]} · ${esc(e.c)}</b><span>${esc(e.a)} · ${esc(e.w)}</span></div></div>`).join('')}</div>
+    ${today.map(e => `<div class="li cl" data-act="evo" data-arg="${evN() || e.id}" role="button" tabindex="0"><span class="tm">${hh(e.s)}</span><div class="tx"><b>${TY[e.ty]} · ${esc(e.c)}</b><span>${esc(e.a)} · ${esc(e.w)}</span></div></div>`).join('')}</div>
   <div class="card"><div class="ch"><div><h3>Требует внимания</h3><div class="sub">Что стоит сделать сегодня</div></div></div>
     ${att.map(a => `<div class="li cl" data-act="${a.act}" data-arg="${a.arg}"><span class="ico ${a.c}">${ic(a.i, 18)}</span><div class="tx"><b>${esc(a.t)}</b><span>${esc(a.s)}</span></div>${ic('arrow', 16)}</div>`).join('')}</div>
 </div>`;
@@ -379,7 +382,7 @@ const VIEWS = {
   <div class="card"><div class="ch"><div><h3>Ответить сейчас</h3><div class="sub">Новые заявки из рекламы</div></div><a class="lnk" href="#${S.r}-leads">Все заявки ${ic('arrow', 14)}</a></div>
     ${n0.map(l => `<div class="li"><button class="wa" data-act="chat" data-arg="${l.id}" title="Открыть чат" aria-label="Открыть чат">${ic('msg', 16)}</button><div class="tx"><b>${esc(l.n)} · ${esc(l.city)}</b><span>${esc(l.need)} · ${esc(srcName(l.src))} · ${esc(l.t)}</span></div><button class="mini acc" data-act="mv" data-arg="${l.id}">Взять</button></div>`).join('') || '<p class="sub">Все заявки разобраны</p>'}</div>
   <div class="card"><div class="ch"><div><h3>Сегодня выезды</h3><div class="sub">Замеры, монтажи и сервис</div></div><a class="lnk" href="#${S.r}-cal">Календарь ${ic('arrow', 14)}</a></div>
-    ${today.map(e => `<div class="li"><span class="tm">${hh(e.s)}</span><div class="tx"><b>${TY[e.ty]} · ${esc(e.c)}</b><span>${esc(e.a)} · ${esc(e.w)}</span></div></div>`).join('')}</div>
+    ${today.map(e => `<div class="li cl" data-act="evo" data-arg="${evN() || e.id}" role="button" tabindex="0"><span class="tm">${hh(e.s)}</span><div class="tx"><b>${TY[e.ty]} · ${esc(e.c)}</b><span>${esc(e.a)} · ${esc(e.w)}</span></div></div>`).join('')}</div>
   <div class="card"><div class="ch"><div><h3>Задачи</h3><div class="sub">Система собирает их сама</div></div></div>
     ${tasks.map(a => `<div class="li cl" data-act="${a.act}" data-arg="${a.arg}"><span class="ico ${a.c}">${ic(a.i, 18)}</span><div class="tx"><b>${esc(a.t)}</b><span>${esc(a.s)}</span></div>${ic('arrow', 16)}</div>`).join('')}</div>
 </div>`;
@@ -390,16 +393,16 @@ const VIEWS = {
       const ls = LD.filter(l => l.st === i);
       const sum = ls.reduce((a, l) => a + (l.sum || 0), 0);
       return `<div class="col${i === 5 ? ' rej' : ''}"><h4>${st}<span class="badge">${ls.length}</span>${sum ? `<small>${tg(sum)}</small>` : ''}</h4>
-      ${ls.map(l => `<div class="lc"><div class="lt"><b>${esc(l.n)}</b><span class="sub">${esc(l.t)}</span></div>
+      ${ls.map(l => { const ne = evOf(l)[0]; return `<div class="lc" data-act="lopen" data-arg="${l.id}" role="button" tabindex="0" aria-label="Открыть карточку: ${esc(l.n)}"><div class="lt"><b>${esc(l.n)}</b><span class="sub">${esc(l.t)}</span></div>
         <div>${esc(l.need)}</div>
         <div class="meta"><span class="badge">${esc(srcName(l.src))}</span>${ic('pin', 13)}${esc(l.city)}</div>
-        ${l.sum ? `<div class="sum">${tg(l.sum)}</div>` : ''}${l.why ? `<div class="sub">Причина: ${esc(l.why)}</div>` : ''}
+        ${ne && l.st < 4 ? `<div class="lev t-${ne.ty}">${ic('cal', 13)}${TY[ne.ty]} · ${WEEK[ne.d].toLowerCase()} ${14 + ne.d}, ${hh(ne.s)}</div>` : ''}${l.sum ? `<div class="sum">${tg(l.sum)}</div>` : ''}${l.why ? `<div class="sub">Причина: ${esc(l.why)}</div>` : ''}
         ${i < 4 ? `<div class="la"><button class="wa" data-act="chat" data-arg="${l.id}" title="Открыть чат" aria-label="Открыть чат">${ic('msg', 16)}</button><div class="sp"></div><button class="mini" data-act="rej" data-arg="${l.id}">Отказ</button><button class="mini acc" data-act="mv" data-arg="${l.id}">${i === 3 ? 'Продано' : i === 2 ? 'Проведён' : i === 1 ? 'На замер' : 'Дальше'} ${ic('arrow', 14)}</button></div>` : ''}
-      </div>`).join('')}</div>`;
+      </div>`; }).join('')}</div>`;
     }).join('');
     const t = tot(CR, 'dec');
     return `
-<div class="ph"><div><h1>Заявки</h1><p>Всё, что приходит с рекламы. Менеджер ведёт клиента в WhatsApp, записывает на замер и отмечает продажу. Источник заявки сохраняется до самой оплаты.</p></div>
+<div class="ph"><div><h1>Заявки</h1><p>Всё, что приходит с рекламы. Нажмите на карточку, чтобы открыть всё о клиенте: контакты, переписку, выезды и историю.</p></div>
 <div class="pa"><button class="btn ghost" data-act="flow">${ic('msg', 16)}Как появляется заявка</button><button class="btn ghost" data-act="zam">${ic('cal', 16)}На замер</button><button class="btn" data-act="lead">${ic('plus', 16)}Новая заявка</button></div></div>
 <div class="grid k5">
   ${kpi('Заявок за декабрь', t.ld, 'num', 'С рекламы, 2ГИС и по рекомендации')}
@@ -413,6 +416,7 @@ const VIEWS = {
   },
 
   cal() {
+    evN();
     const H0 = 8, H1 = 20, PX = 52;
     let g = `<div class="cg"><div></div>${WEEK.map((w, i) => `<div class="dh${i === TODAY ? ' td' : ''}${i === S.cday ? ' sel' : ''}">${w}<b>${14 + i}</b></div>`).join('')}
       <div class="hc">${Array.from({ length: H1 - H0 }, (_, k) => `<span style="top:${k * PX}px">${H0 + k}:00</span>`).join('')}</div>`;
@@ -426,17 +430,18 @@ const VIEWS = {
         ends[l] = e.s + e.du; e.l = l; grp.push(e); gEnd = Math.max(gEnd, e.s + e.du);
       });
       flush();
-      return `<div class="dc${d === TODAY ? ' td' : ''}${d === S.cday ? ' sel' : ''}" style="height:${(H1 - H0) * PX}px">${d === TODAY ? `<i class="now" style="top:${(11.6 - H0) * PX}px"></i>` : ''}${evs.map((e, k) => `<div class="ev t-${e.ty}" style="top:${(e.s - H0) * PX}px;height:${e.du * PX - 4}px;left:calc(${e.l / e.n * 100}% + 2px);width:calc(${100 / e.n}% - 4px);animation-delay:${k * 30}ms" title="${esc(`${hh(e.s)} ${TY[e.ty]} · ${e.c} · ${e.a} · ${e.w}`)}"><b>${hh(e.s)} ${TY[e.ty]}</b><span>${esc(e.c)}</span>${e.du > 1 && e.n === 1 ? `<small>${esc(e.a)}</small><small>${esc(e.w)}</small>` : e.du > 1 ? `<small>${esc(e.w)}</small>` : ''}</div>`).join('')}</div>`;
+      return `<div class="dc${d === TODAY ? ' td' : ''}${d === S.cday ? ' sel' : ''}" style="height:${(H1 - H0) * PX}px">${d === TODAY ? `<i class="now" style="top:${(11.6 - H0) * PX}px"></i>` : ''}${evs.map((e, k) => `<div class="ev t-${e.ty}${e.id === S.hl ? ' nw' : ''}" data-act="evo" data-arg="${e.id}" role="button" tabindex="0" style="top:${(e.s - H0) * PX}px;height:${e.du * PX - 4}px;left:calc(${e.l / e.n * 100}% + 2px);width:calc(${100 / e.n}% - 4px);animation-delay:${k * 30}ms" title="${esc(`${hh(e.s)} ${TY[e.ty]} · ${e.c} · ${e.a} · ${e.w}`)}"><b>${hh(e.s)} ${TY[e.ty]}</b><span>${esc(e.c)}</span>${e.du > 1 && e.n === 1 ? `<small>${esc(e.a)}</small><small>${esc(e.w)}</small>` : e.du > 1 ? `<small>${esc(e.w)}</small>` : ''}</div>`).join('')}</div>`;
     }).join('') + '</div>';
-    const today = EV.filter(e => e.d === TODAY).sort((a, b) => a.s - b.s);
+    const today = EV.filter(e => e.d === S.cday).sort((a, b) => a.s - b.s);
     const cnt = ty => EV.filter(e => e.ty === ty).length;
+    const dT = S.cday === TODAY ? 'Сегодня, вторник' : `${WDF[S.cday][0].toUpperCase() + WDF[S.cday].slice(1)}, ${14 + S.cday} декабря`;
     return `
-<div class="ph"><div><h1>Календарь</h1><p>14–20 декабря. Менеджер записывает замер прямо из заявки, после продажи — монтаж на мастеров.</p></div>
+<div class="ph"><div><h1>Календарь</h1><p>14–20 декабря. Новая запись сразу встаёт сюда и подсвечивается. Нажмите на выезд, чтобы открыть, перенести или отменить.</p></div>
 <div class="pa"><div class="lg"><span><i style="background:var(--info)"></i>Замер · ${cnt('zam')}</span><span><i style="background:var(--acc)"></i>Монтаж · ${cnt('mon')}</span><span><i style="background:var(--warn)"></i>Сервис · ${cnt('srv')}</span></div><button class="btn" data-act="zam">${ic('plus', 16)}Записать на замер</button></div></div>
 <div class="grid g31">
   <div class="card"><div class="dsel" role="tablist" aria-label="День недели">${WEEK.map((w, i) => `<button role="tab" aria-selected="${i === S.cday}" class="${i === S.cday ? 'on' : ''}${i === TODAY ? ' td' : ''}" data-act="cday" data-arg="${i}"><span>${w}</span><b>${14 + i}</b><i>${EV.filter(e => e.d === i).length || ''}</i></button>`).join('')}</div><div class="scroll">${g}</div></div>
-  <div class="card"><div class="ch"><div><h3>Сегодня, вторник</h3><div class="sub">${today.length} выездов</div></div></div>
-    ${today.map(e => `<div class="li"><span class="ico ${e.ty === 'zam' ? 'info' : e.ty === 'mon' ? 'good' : 'warn'}">${ic(e.ty === 'zam' ? 'ruler' : 'tool', 18)}</span><div class="tx"><b>${hh(e.s)} · ${esc(e.c)}</b><span>${TY[e.ty]} · ${esc(e.a)}<br>${esc(e.w)}</span></div></div>`).join('')}
+  <div class="card"><div class="ch"><div><h3>${dT}</h3><div class="sub">${today.length ? `${today.length} ${today.length === 1 ? 'выезд' : today.length < 5 ? 'выезда' : 'выездов'} · нажмите, чтобы открыть` : 'Выездов нет'}</div></div></div>
+    ${today.map(e => `<div class="li cl${e.id === S.hl ? ' nw' : ''}" data-act="evo" data-arg="${e.id}" role="button" tabindex="0"><span class="ico ${e.ty === 'zam' ? 'info' : e.ty === 'mon' ? 'good' : 'warn'}">${ic(e.ty === 'zam' ? 'ruler' : 'tool', 18)}</span><div class="tx"><b>${hh(e.s)} · ${esc(e.c)}</b><span>${TY[e.ty]} · ${esc(e.a)}<br>${esc(e.w)}</span></div></div>`).join('')}
     <div class="ch" style="margin:18px 0 8px"><h3>Загрузка мастеров</h3></div>
     ${[['Айгерим', 'замеры', 9], ['Ерлан', 'монтаж', 30], ['Данияр', 'монтаж', 16], ['Руслан', 'монтаж', 13]].map(([n, r, h]) => `<div class="fr" style="margin-bottom:10px"><div class="t"><span>${n} · ${r}</span><b>${h} ч</b></div><div class="trk" style="height:8px"><i style="width:${h / 40 * 100}%"></i></div></div>`).join('')}
   </div>
@@ -914,6 +919,8 @@ function render(still = true) {
 }
 function bindView() {
   const cmsg = $('#cmsg', view); if (cmsg) cmsg.scrollTop = cmsg.scrollHeight;
+  const nw = $('.ev.nw', view);
+  if (nw) { const sc = nw.closest('.scroll'); if (sc) sc.scrollTop = Math.max(0, nw.offsetTop - 120); clearTimeout(hlT); hlT = setTimeout(() => { S.hl = 0; $$('.nw', view).forEach(x => x.classList.remove('nw')); }, 6000); }
   const cmp = $('#cmp', view);
   if (cmp) {
     const ta = $('#ctx', cmp), autoH = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
@@ -937,7 +944,7 @@ function bindView() {
     drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files[0]); });
   }
 }
-let swapT;
+let swapT, hlT;
 function show(s, anim) {
   if (!anim) { S.s = s; render(false); return; }
   clearTimeout(swapT);
@@ -974,9 +981,10 @@ const field = f => {
     <datalist id="catl">${ST.map(x => `<option value="${esc(x.n)}">`).join('')}<option value="Кабель, крепёж, гофра"></datalist><datalist id="supl">${SUPS.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   const id = 'f-' + f.k, v = f.v ?? '';
   const a = `id="${id}" name="${f.k}"${f.req ? ' required' : ''}`;
+  if (f.t === 'area') return `<label class="fl full" for="${id}">${f.l}<textarea ${a} rows="2"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}>${esc(v)}</textarea></label>`;
   const c = f.t === 'select'
     ? `<select ${a}>${f.o.map(o => { const [ov, ol] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(ov)}"${String(ov) === String(v) ? ' selected' : ''}>${esc(ol)}</option>`; }).join('')}</select>`
-    : `<input ${a} type="${f.t || 'text'}" value="${esc(v)}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}${f.t === 'number' ? ' min="0" step="1" inputmode="numeric"' : ''}>`;
+    : `<input ${a} type="${f.t || 'text'}" value="${esc(v)}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}${f.list ? ` list="${f.list}" autocomplete="off"` : ''}${f.t === 'number' ? ' min="0" step="1" inputmode="numeric"' : ''}>`;
   return `<label class="fl${f.w ? ' full' : ''}" for="${id}">${f.l}${c}</label>`;
 };
 let lastFocus;
@@ -989,6 +997,8 @@ function form(title, sub, fields, save, live) {
   frm.addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(frm), d = Object.fromEntries(fd); closeM(); save(d, fd); });
   frm.addEventListener('input', e => {
     if (e.target.name === 'bn') { const it = ST.find(x => x.n === e.target.value), pi = e.target.parentNode.querySelector('[name=bp]'); if (it && !pi.value) pi.value = it.b; }
+    if (e.target.name === 'ty') { const du = $('[name=du]', frm); if (du) du.value = DUR[e.target.value]; }
+    if (e.target.name === 'c' && $('[name=ph]', frm)) { const l = LD.find(x => x.n.toLowerCase() === e.target.value.trim().toLowerCase()); if (l) { const ph = $('[name=ph]', frm), ad = $('[name=a]', frm); if (!ph.value) ph.value = l.ph; if (!ad.value && l.adr) ad.value = l.adr; } }
     if (live) $('.fpv', frm).innerHTML = live(new FormData(frm));
   });
   if (live) $('.fpv', frm).innerHTML = live(new FormData(frm));
@@ -1034,19 +1044,133 @@ function leadForm() {
     render(); toast(`${ic('check', 16)}Заявка от ${esc(d.n)} добавлена`);
   });
 }
-function zamForm(l) {
-  const hours = []; for (let h = 9; h <= 18; h++) { hours.push([h, `${h}:00`]); if (h < 18) hours.push([h + 0.5, `${h}:30`]); }
-  form('Записать в календарь', 'Выезд появится в календаре у менеджера и мастера.', [
-    { k: 'c', l: 'Клиент', req: 1, v: l?.n }, { k: 'a', l: 'Адрес', req: 1, v: l?.adr },
-    { k: 'd', l: 'День', t: 'select', o: WEEK.map((w, i) => [i, `${w}, ${14 + i} декабря`]), v: l?.zd ?? 2 },
-    { k: 's', l: 'Время', t: 'select', o: hours, v: l?.zs ?? 11 },
-    { k: 'ty', l: 'Что делаем', t: 'select', o: [['zam', 'Замер'], ['mon', 'Монтаж'], ['srv', 'Сервис']] },
-    { k: 'w', l: 'Кто едет', t: 'select', o: ['Айгерим', 'Ерлан', 'Данияр', 'Ерлан, Руслан'] }
+const DUR = { zam: 1, mon: 3, srv: 2 };
+const WDF = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+const dayL = d => `${WEEK[d].toLowerCase()}, ${14 + d} дек`;
+const crew = w => String(w || '').split(/,\s*/).filter(Boolean);
+const gSfx = w => crew(w).length > 1 ? 'ы' : w === 'Айгерим' ? 'а' : '';
+// У каждого выезда есть номер и связь с заявкой
+let EVS = 0;
+const evN = () => EV.forEach(e => { if (!e.id) e.id = ++EVS; if (!e.lid) { const l = LD.find(x => x.n === e.c && (e.ty === 'zam' ? x.st === 2 : x.st >= 4)); if (l) { e.lid = l.id; if (!l.adr) l.adr = e.a; } } if (!e.ph && e.lid) e.ph = LD.find(x => x.id === e.lid)?.ph; });
+const evOf = l => (evN(), EV.filter(e => e.lid === l.id).sort((a, b) => a.d - b.d || a.s - b.s));
+// Кто в это время уже занят
+const busy = (d, s, du, w, skip) => EV.filter(e => e !== skip && e.d === d && e.s < s + du && s < e.s + e.du && crew(e.w).some(p => crew(w).includes(p)));
+function zamForm(l, ev) {
+  evN();
+  const hours = []; for (let h = 8; h <= 19; h++) { hours.push([h, `${h}:00`]); if (h < 19) hours.push([h + 0.5, `${h}:30`]); }
+  const ty0 = ev?.ty || (l && l.st >= 3 ? 'mon' : 'zam');
+  const act = LD.filter(x => x.st < 5);
+  form(ev ? `Перенести: ${TY[ev.ty].toLowerCase()} · ${ev.c}` : l ? `Записать: ${l.n}` : 'Записать в календарь',
+    `Выезд сразу появится в календаре у менеджера и мастера${l ? ', а в чате клиента — отметка' : ''}.<datalist id="ldl">${act.map(x => `<option value="${esc(x.n)}">`).join('')}</datalist>`, [
+    { k: 'c', l: 'Клиент', req: 1, v: ev?.c ?? l?.n, list: 'ldl', ph: 'Имя или из списка заявок' }, { k: 'ph', l: 'Телефон', t: 'tel', v: ev?.ph ?? l?.ph, ph: '+7 7__ ___ __ __' },
+    { k: 'a', l: 'Адрес', req: 1, v: ev?.a ?? l?.adr, w: 1, ph: 'Улица, дом, квартира или ориентир' },
+    { k: 'ty', l: 'Что делаем', t: 'select', o: [['zam', 'Замер'], ['mon', 'Монтаж'], ['srv', 'Сервис']], v: ty0 },
+    { k: 'w', l: 'Кто едет', t: 'select', o: ['Айгерим', 'Ерлан', 'Данияр', 'Руслан', 'Ерлан, Руслан', 'Ерлан, Данияр'], v: ev?.w ?? (ty0 === 'zam' ? 'Айгерим' : 'Ерлан') },
+    { k: 'd', l: 'День', t: 'select', o: WEEK.map((w, i) => [i, `${w}, ${14 + i} декабря${i === TODAY ? ' · сегодня' : ''}`]), v: ev?.d ?? l?.zd ?? 2 },
+    { k: 's', l: 'Время', t: 'select', o: hours, v: ev?.s ?? l?.zs ?? 11 },
+    { k: 'du', l: 'Сколько займёт', t: 'select', o: [[0.5, '30 минут'], [1, '1 час'], [1.5, '1,5 часа'], [2, '2 часа'], [3, '3 часа'], [4, '4 часа'], [5, '5 часов'], [6, '6 часов']], v: ev?.du ?? DUR[ty0] },
+    { k: 'cm', l: 'Комментарий для мастера', t: 'area', v: ev?.cm, ph: 'Например: код домофона 25, позвонить за 30 минут, нужна лестница' }
   ], d => {
-    EV.push({ d: +d.d, s: +d.s, du: d.ty === 'mon' ? 3 : 1, ty: d.ty, c: d.c, a: d.a, w: d.w });
-    if (l) mvTo(l, 2, ` · ${WEEK[+d.d].toLowerCase()}, ${14 + +d.d} дек, ${hh(+d.s)}`);
-    if (S.s === 'cal' || S.s === 'chat') render(); else go('cal');
-    toast(`${ic('check', 16)}${TY[d.ty]} записан: ${WEEK[+d.d]}, ${hh(+d.s)}`);
+    const o = { d: +d.d, s: +d.s, du: +d.du, ty: d.ty, c: d.c.trim(), ph: (d.ph || '').trim(), a: d.a.trim(), w: d.w, cm: (d.cm || '').trim() };
+    const lead = l || LD.find(x => x.n.toLowerCase() === o.c.toLowerCase());
+    if (lead) { o.lid = lead.id; if (!lead.adr) lead.adr = o.a; }
+    const when = `${dayL(o.d)}, ${hh(o.s)}`;
+    let e = ev;
+    if (ev) { const was = `${dayL(ev.d)}, ${hh(ev.s)}`; Object.assign(ev, o); if (lead && was !== when) note(lead, `${TY[ev.ty]} перенесён: ${was} → ${when}`); }
+    else {
+      e = { ...o, id: ++EVS, by: S.r === 'own' ? 'Асхат, владелец' : 'Айгерим, менеджер', at: clk() }; EV.push(e);
+      if (lead && o.ty === 'zam' && lead.st < 2) mvTo(lead, 2, ` · ${when}`);
+      else if (lead) note(lead, `${TY[o.ty]} записан · ${when} · ${o.w}`);
+    }
+    S.cday = o.d; S.hl = e.id;
+    if (S.s === 'chat') render(); else go('cal');
+    toast(`${ic('check', 16)}${TY[o.ty]} · ${esc(o.c)} · ${WEEK[o.d]}, ${hh(o.s)} — в календаре${S.s === 'chat' ? ` <button class="tl" data-act="evgo" data-arg="${e.id}">Показать</button>` : ''}`);
+  }, fd => {
+    const d = +fd.get('d'), s = +fd.get('s'), du = +fd.get('du'), w = fd.get('w'), b = busy(d, s, du, w, ev);
+    const end = `${Math.floor(s + du)}:${(s + du) % 1 ? '30' : '00'}`;
+    if (s + du > 20) return `<div class="fpw bad">${ic('alert', 16)}<span>Выезд закончится после 20:00. Выберите время раньше.</span></div>`;
+    return b.length ? `<div class="fpw warn">${ic('alert', 16)}<span><b>${esc(w)} в это время занят${gSfx(w)}:</b> ${b.map(e => `${hh(e.s)}–${hh(e.s + e.du)} ${TY[e.ty].toLowerCase()} · ${esc(e.c)}`).join('; ')}. Можно записать, но лучше выбрать другое время.</span></div>`
+      : `<div class="fpw ok">${ic('check', 16)}<span>${WEEK[d]}, ${14 + d} декабря, ${hh(s)}–${end} · ${esc(w)} ${gSfx(w) ? 'свободн' + gSfx(w) : 'свободен'}</span></div>`;
+  });
+}
+// Карточка выезда из календаря
+function evOpen(id, conf) {
+  evN();
+  const e = EV.find(x => x.id === +id); if (!e) return;
+  const l = e.lid && LD.find(x => x.id === e.lid);
+  if (modal.hidden) lastFocus = document.activeElement;
+  const ico = e.ty === 'zam' ? 'ruler' : 'tool', cls = e.ty === 'zam' ? 'info' : e.ty === 'mon' ? 'good' : 'warn';
+  modal.innerHTML = `<div class="dlg evd" role="dialog" aria-modal="true" aria-label="${esc(TY[e.ty] + ' · ' + e.c)}">
+  <div class="ch" style="margin:0"><div class="evh"><span class="ico ${cls}">${ic(ico, 20)}</span><div><h3>${TY[e.ty]} · ${esc(e.c)}</h3><div class="sub">${WDF[e.d][0].toUpperCase() + WDF[e.d].slice(1)}, ${14 + e.d} декабря · ${hh(e.s)}–${hh(e.s + e.du)}</div></div></div><button type="button" class="ib" data-act="close" aria-label="Закрыть">${ic('x', 18)}</button></div>
+  <dl class="kv evk">
+    <dt>Адрес</dt><dd>${esc(e.a)}</dd>
+    <dt>Кто едет</dt><dd>${esc(e.w)}</dd>
+    ${e.ph ? `<dt>Телефон</dt><dd><a href="tel:${e.ph.replace(/[^\d+]/g, '')}">${esc(e.ph)}</a></dd>` : ''}
+    ${l ? `<dt>Заявка</dt><dd>${esc(l.need)} · <span class="badge${l.st === 5 ? ' bad' : ''}">${STAGES[l.st]}</span></dd>` : ''}
+    ${e.cm ? `<dt>Комментарий</dt><dd>${esc(e.cm)}</dd>` : ''}
+    ${e.by ? `<dt>Записал</dt><dd>${esc(e.by)} · сегодня в ${e.at}</dd>` : ''}
+  </dl>
+  ${conf ? `<div class="cnf">${ic('alert', 16)}<span>Отменить выезд? Он пропадёт из календаря у мастера${l && e.ty === 'zam' && l.st === 2 ? ', а заявка вернётся в «В переписке»' : ''}.</span><button class="btn ghost" data-act="evo" data-arg="${e.id}">Нет</button><button class="btn bad" data-act="evdel" data-arg="${e.id}">Да, отменить</button></div>` : ''}
+  <div class="fa l">${l ? `<button class="wa" data-act="evchat" data-arg="${l.id}" title="Открыть чат" aria-label="Открыть чат">${ic('msg', 16)}</button><button class="btn ghost" data-act="lopen" data-arg="${l.id}">${ic('users', 16)}Карточка клиента</button>` : ''}
+    <div class="sp"></div>
+    ${conf ? '' : `<button class="btn ghost" data-act="evx" data-arg="${e.id}">Отменить выезд</button><button class="btn ghost" data-act="evmv" data-arg="${e.id}">${ic('clock', 16)}Перенести</button>`}
+    ${!conf && l && e.ty === 'zam' && l.st === 2 ? `<button class="btn" data-act="evdone" data-arg="${l.id}">${ic('check', 16)}Замер проведён</button>` : ''}</div>
+  </div>`;
+  modal.hidden = false;
+  setTimeout(() => { const b = $(conf ? '[data-act="evdel"]' : '[data-act="close"]', modal); if (b) b.focus(); }, 50);
+}
+// Полная карточка заявки
+const NXT = ['Взять в работу', 'Записать на замер', 'Замер проведён', 'Оформить продажу'];
+function leadOpen(id) {
+  const l = LD.find(x => x.id === +id); if (!l) return;
+  if (modal.hidden) lastFocus = document.activeElement;
+  const x = chInfo(l), c = crBy(l.src), evs = evOf(l), hist = x.ms.filter(m => m.w === 's'), last = x.ms.filter(m => m.w !== 's').slice(-3);
+  const steps = STAGES.slice(0, 5).map((s, i) => `<li class="${l.st === 5 ? '' : i < l.st ? 'dn' : i === l.st ? 'on' : ''}"><i>${i < l.st && l.st !== 5 ? ic('check', 12) : i + 1}</i><span>${s}</span></li>`).join('');
+  modal.innerHTML = `<div class="dlg wide ldd" role="dialog" aria-modal="true" aria-label="${esc(l.n)}">
+  <div class="ch" style="margin:0"><div class="evh"><span class="cav" style="${avc(l.n)}">${esc((l.n.match(/«(.)/) || [0, l.n[0]])[1])}</span><div><h3>${esc(l.n)}</h3><div class="sub">${esc(l.city)} · заявка ${esc(l.t)}${x.wait && x.wm != null ? ` · <b class="${x.wm > 10 ? 'bad' : 'warn'}-t">ждёт ответа ${wTag(x.wm)}</b>` : ''}</div></div></div><button type="button" class="ib" data-act="close" aria-label="Закрыть">${ic('x', 18)}</button></div>
+  ${l.st === 5 ? `<div class="cnf rej">${ic('x', 16)}<span><b>Отказ</b>${l.why ? ' · ' + esc(l.why) : ''}</span><button class="btn ghost" data-act="lback" data-arg="${l.id}">Вернуть в работу</button></div>` : `<ol class="lstp">${steps}</ol>`}
+  <div class="ldg">
+    <div>
+      <h4>О клиенте</h4>
+      <dl class="kv">
+        <dt>Телефон</dt><dd class="ph"><a href="tel:${l.ph.replace(/[^\d+]/g, '')}">${esc(l.ph)}</a><a class="ib sm" href="tel:${l.ph.replace(/[^\d+]/g, '')}" title="Позвонить" aria-label="Позвонить">${ic('phone', 14)}</a><button class="wa sm" data-act="evchat" data-arg="${l.id}" title="Открыть чат" aria-label="Открыть чат">${ic('msg', 14)}</button></dd>
+        <dt>Город</dt><dd>${esc(l.city)}</dd>
+        <dt>Адрес</dt><dd>${l.adr ? esc(l.adr) : '<span class="sub">ещё не знаем — уточнить при записи на замер</span>'}</dd>
+        <dt>Что нужно</dt><dd>${esc(l.need)}</dd>
+        <dt>Откуда</dt><dd>${c ? `${esc(c.ch)}${c.f ? ' · ' + esc(c.f) : ''}<br><span class="sub">${esc(c.n)}</span>` : 'WhatsApp напрямую'}</dd>
+        ${l.sum ? `<dt>Смета</dt><dd><b>${tg(l.sum)}</b></dd>` : ''}
+        <dt>Менеджер</dt><dd>Айгерим</dd>
+      </dl>
+      <h4>Заметка</h4>
+      <textarea id="lnote" class="lnote" data-id="${l.id}" rows="3" placeholder="Что важно помнить: бюджет, когда удобно звонить, кто принимает решение">${esc(l.nt || '')}</textarea>
+      <div class="sub lns" aria-live="polite"></div>
+    </div>
+    <div>
+      <h4>Выезды <span class="sub">· ${evs.length ? evs.length : 'нет'}</span></h4>
+      ${evs.length ? evs.map(e => `<button class="evr t-${e.ty}" data-act="evo" data-arg="${e.id}"><i></i><span><b>${TY[e.ty]} · ${WEEK[e.d]}, ${14 + e.d} дек, ${hh(e.s)}</b><small>${esc(e.a)} · ${esc(e.w)}</small></span>${ic('arrow', 14)}</button>`).join('') : `<div class="emp sub">В календаре пока ничего нет.</div>`}
+      ${l.st < 5 ? `<button class="mini" data-act="lzam" data-arg="${l.id}">${ic('plus', 14)}Записать в календарь</button>` : ''}
+      <h4>Переписка <span class="sub">· ${x.nIn} от клиента, ${x.nOut} от нас</span></h4>
+      <div class="lmsg">${last.map(m => `<div class="${m.w === 'c' ? 'in' : 'out'}"><span>${esc(m.tx.replace(/^✉ [^|]*\|/, '').replace(/^\S+\s/, s => /^[📎🖼]/u.test(s) ? '' : s)).slice(0, 120)}</span><time>${dShort(m.day) ? dShort(m.day) + ', ' : ''}${m.tm}</time></div>`).join('') || '<div class="sub">Сообщений пока нет</div>'}</div>
+      <button class="mini" data-act="evchat" data-arg="${l.id}">${ic('msg', 14)}Открыть чат</button>
+      <h4>История</h4>
+      <ul class="lh">${hist.slice(-5).reverse().map(m => `<li><time>${dShort(m.day) || 'сегодня'} ${m.tm}</time><span>${esc(m.tx)}</span></li>`).join('')}</ul>
+    </div>
+  </div>
+  <div class="fa l"><button class="btn ghost" data-act="ledit" data-arg="${l.id}">${ic('edit', 16)}Изменить</button><div class="sp"></div>
+    ${l.st < 4 ? `<button class="btn ghost" data-act="lrej" data-arg="${l.id}">Отказ</button><button class="btn" data-act="lmv" data-arg="${l.id}">${NXT[l.st]} ${ic('arrow', 16)}</button>` : ''}</div>
+  </div>`;
+  modal.hidden = false;
+  setTimeout(() => { const b = $('[data-act="close"]', modal); if (b) b.focus(); }, 50);
+}
+function leadEdit(l) {
+  form(`Изменить: ${l.n}`, 'Данные обновятся в заявке, чате и календаре.', [
+    { k: 'n', l: 'Имя', req: 1, v: l.n }, { k: 'ph', l: 'Телефон', t: 'tel', req: 1, v: l.ph },
+    { k: 'city', l: 'Город', v: l.city }, { k: 'adr', l: 'Адрес', v: l.adr },
+    { k: 'need', l: 'Что нужно', w: 1, v: l.need }
+  ], d => {
+    const old = l.n; Object.assign(l, { n: d.n.trim(), ph: d.ph.trim(), city: d.city.trim(), adr: d.adr.trim(), need: d.need.trim() });
+    EV.forEach(e => { if (e.lid === l.id) { if (e.c === old) e.c = l.n; e.ph = l.ph; } });
+    render(); leadOpen(l.id); toast(`${ic('check', 16)}Карточка обновлена`);
   });
 }
 // Замер проведён: менеджер вписывает сумму сметы
@@ -1253,6 +1377,24 @@ const ACT = {
   },
   cmv: id => ACT.mv(id),
   flow: () => flowDemo(),
+  lopen: id => leadOpen(id),
+  ledit: id => { const l = LD.find(x => x.id === +id); if (l) leadEdit(l); },
+  lzam: id => { const l = LD.find(x => x.id === +id); if (l) zamForm(l); },
+  lmv: id => { const l = LD.find(x => x.id === +id); if (!l) return; closeM(); ACT.mv(id); if (modal.hidden) leadOpen(id); },
+  lrej: id => { closeM(); ACT.rej(id); leadOpen(id); },
+  lback: id => { const l = LD.find(x => x.id === +id); if (!l) return; l.why = ''; mvTo(l, 1, ' · вернули в работу'); render(); leadOpen(id); },
+  evo: id => evOpen(id),
+  evx: id => evOpen(id, 1),
+  evmv: id => { const e = EV.find(x => x.id === +id); if (e) zamForm(e.lid && LD.find(x => x.id === e.lid), e); },
+  evdel: id => {
+    const k = EV.findIndex(x => x.id === +id); if (k < 0) return;
+    const [e] = EV.splice(k, 1), l = e.lid && LD.find(x => x.id === e.lid);
+    if (l) { if (e.ty === 'zam' && l.st === 2 && !evOf(l).some(x => x.ty === 'zam')) mvTo(l, 1, ` · замер ${dayL(e.d)} отменён`); else note(l, `${TY[e.ty]} ${dayL(e.d)}, ${hh(e.s)} отменён`); }
+    closeM(); render(); toast(`${TY[e.ty]} · ${esc(e.c)} отменён`);
+  },
+  evdone: id => { const l = LD.find(x => x.id === +id); if (l) doneForm(l); },
+  evchat: id => { closeM(); ACT.chat(id); },
+  evgo: id => { S.hl = +id; const e = EV.find(x => x.id === +id); if (e) S.cday = e.d; $('#toast').classList.remove('on'); go('cal'); },
   flowgo: id => { closeM(); ACT.chat(id); },
   crej: id => ACT.rej(id),
   dpo: (a, el) => { const m = el.nextElementSibling, o = m.hidden; m.hidden = !o; el.setAttribute('aria-expanded', o); if (o) ($('.on', m) || $('button', m)).focus(); },
@@ -1291,11 +1433,17 @@ document.addEventListener('click', e => {
   e.preventDefault();
   ACT[a.dataset.act]?.(a.dataset.arg, a);
 });
+document.addEventListener('input', e => {
+  if (e.target.id !== 'lnote') return;
+  const l = LD.find(x => x.id === +e.target.dataset.id); if (!l) return;
+  l.nt = e.target.value; const s = $('.lns', modal); if (s) { s.textContent = 'Сохранено'; clearTimeout(s._t); s._t = setTimeout(() => { s.textContent = ''; }, 1400); }
+});
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !modal.hidden) closeM();
   if (e.key === 'Escape') { const m = $('.dpm:not([hidden])'); if (m) { m.hidden = true; m.previousElementSibling.focus(); } }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { const q = $('#q'); if (q && q.offsetParent) { e.preventDefault(); q.focus(); } }
   if (e.key === 'Enter' && e.target.matches('tr[data-act]')) ACT[e.target.dataset.act](e.target.dataset.arg);
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]:not(button)')) { e.preventDefault(); ACT[e.target.dataset.act](e.target.dataset.arg, e.target); }
 });
 /* ===== Показ процесса: путь одного клиента от рекламы до прибыли ===== */
 const TL = { id: 990, n: 'Даурен', ph: '+7 705 555 47 12', city: 'Алматы', need: 'Видеодомофон + 2 камеры во двор', src: 'c1', t: 'только что', st: 0, adr: 'мкр. Каменское плато, ул. Тау, 18', type: 'Частный дом', sum: 268000, paid: 134000, zd: 2, zs: 15, pts: 4,
