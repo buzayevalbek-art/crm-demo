@@ -400,7 +400,7 @@ const VIEWS = {
     const t = tot(CR, 'dec');
     return `
 <div class="ph"><div><h1>Заявки</h1><p>Всё, что приходит с рекламы. Менеджер ведёт клиента в WhatsApp, записывает на замер и отмечает продажу. Источник заявки сохраняется до самой оплаты.</p></div>
-<div class="pa"><button class="btn ghost" data-act="zam">${ic('cal', 16)}На замер</button><button class="btn" data-act="lead">${ic('plus', 16)}Новая заявка</button></div></div>
+<div class="pa"><button class="btn ghost" data-act="flow">${ic('msg', 16)}Как появляется заявка</button><button class="btn ghost" data-act="zam">${ic('cal', 16)}На замер</button><button class="btn" data-act="lead">${ic('plus', 16)}Новая заявка</button></div></div>
 <div class="grid k5">
   ${kpi('Заявок за декабрь', t.ld, 'num', 'С рекламы, 2ГИС и по рекомендации')}
   ${kpi('Дошли до замера', t.ms / t.ld * 100, 'p', `${t.ms} замеров`)}
@@ -749,12 +749,21 @@ const dAge = d => d === 'Сегодня' ? 0 : d === 'Вчера' ? 1 : DAY - pa
 const fname = l => /[«"]/.test(l.n) ? l.n : l.n.split(' ')[0];
 const avc = n => `--h:${[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) * 47 % 360}`;
 const ini = n => n.replace(/[«»"ТОО]|ОСИ/g, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n[0];
+// Откуда взялась карточка: из рекламы она создаётся сама по первому сообщению в WhatsApp
+const bornTx = l => {
+  if (l.man) return 'Заявку создал менеджер вручную: клиент позвонил';
+  const c = crBy(l.src);
+  if (!c) return 'Карточка создана автоматически: клиент написал в WhatsApp напрямую';
+  if (c.ch === 'Сарафан') return 'Карточка создана автоматически: клиент написал в WhatsApp сам, источник — рекомендация';
+  if (c.ch === '2ГИС') return 'Карточка создана автоматически: клиент нажал WhatsApp в карточке 2ГИС';
+  return `Карточка создана автоматически · реклама ${c.ch} · ${c.f} ${c.n}`;
+};
 // Вся переписка заявки: сохранённая история + то, что написали в этой сессии
 function msgsOf(l) {
-  const base = l.id === TL.id ? chTL(l.st) : CH[l.id] || ['Сегодня', [l.tm0 || '11:35', 'c', `Здравствуйте! ${l.need}`]];
+  const base = l.id === TL.id ? chTL(l.st) : CH[l.id] || (l.man ? ['Сегодня', [l.tm0 || '11:35', 's', bornTx(l)]] : ['Сегодня', [l.tm0 || '11:35', 'c', l.msg || `Здравствуйте! ${l.need}`]]);
   const out = [], mx = l.mx || [];
   let day = '';
-  for (const e of base) { if (typeof e === 'string') { day = e; continue; } out.push({ day, tm: e[0], w: e[1], tx: e[2], ok: !!e[3] }); }
+  for (const e of base) { if (typeof e === 'string') { day = e; continue; } if (!out.length && !l.man) out.push({ day, tm: e[0], w: 's', tx: bornTx(l), born: 1 }); out.push({ day, tm: e[0], w: e[1], tx: e[2], ok: !!e[3] }); }
   mx.forEach(m => out.push({ day: 'Сегодня', ...m }));
   return out;
 }
@@ -766,7 +775,7 @@ function chInfo(l) {
   const fc = real.find(m => m.w === 'c'), fr = fc && real.find(m => m.w !== 'c' && (m.day !== fc.day || tmM(m.tm) >= tmM(fc.tm)));
   const first = fc && fr && fr.day === fc.day ? tmM(fr.tm) - tmM(fc.tm) : null;
   const lc = [...real].reverse().find(m => m.w === 'c');
-  const age = lc ? dAge(lc.day) : 9, open = !lc || age < 0 || age === 0 || (age === 1 && tmM(lc.tm) > NOWM);
+  const age = lc ? dAge(lc.day) : 9, open = !!lc && (age < 0 || age === 0 || (age === 1 && tmM(lc.tm) > NOWM));
   return { ms, last, wait, wm, first, open, unread: wait ? (k => k < 0 ? real.length : k)(real.slice().reverse().findIndex(m => m.w !== 'c')) : 0, nOut: real.filter(m => m.w !== 'c').length, nIn: real.filter(m => m.w === 'c').length, key: (last ? (dAge(last.day) * -1440 + tmM(last.tm)) : 0) };
 }
 const waitN = () => LD.filter(l => chInfo(l).wait).length;
@@ -776,7 +785,7 @@ const wTag = m => m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ч ${m % 60 ? 
 const dShort = d => d === 'Сегодня' ? '' : d === 'Вчера' ? 'вчера' : d.replace(' декабря', ' дек');
 
 function bubble(m, own) {
-  if (m.w === 's') return `<div class="mn">${ic('arrow', 12)}<span>${esc(m.tx)}</span><time>${m.tm}</time></div>`;
+  if (m.w === 's') return `<div class="mn${m.born ? ' born' : ''}">${ic(m.born ? 'plus' : 'arrow', 12)}<span>${esc(m.tx)}</span><time>${m.tm}</time></div>`;
   const out = m.w !== 'c';
   let body = esc(m.tx), cls = '';
   if (m.tx.startsWith('✉ ')) { const [n, t] = m.tx.slice(2).split('|'); body = `<span class="tpl">${ic('file', 12)}Шаблон «${esc(n)}»</span>${esc(t)}`; }
@@ -804,7 +813,7 @@ VIEWS.chat = function () {
   const fl = (k, t, n) => `<button class="chip${(S.cf || 'all') === k ? ' on' : ''}" data-act="cf" data-arg="${k}">${t}${n !== undefined ? ` <b>${n}</b>` : ''}</button>`;
   return `
 <div class="ph"><div><h1>Чаты</h1><p>${own ? `Вся переписка менеджера с клиентами в WhatsApp. Первый ответ в среднем за ${avgF} мин, сейчас ждут ответа ${W.length}${late.length ? `, из них дольше 10 минут — ${late.length}` : ''}.` : `WhatsApp прямо в CRM: пишите клиенту и двигайте заявку по воронке, не выходя из чата. Ждут ответа: ${W.length}.`}</p></div>
-<div class="pa"><span class="wbadge">${ic('msg', 14)}WhatsApp Business · +7 727 555 00 77 · подключён</span></div></div>
+<div class="pa"><span class="wbadge">${ic('msg', 14)}WhatsApp Business · +7 727 555 00 77 · подключён</span><button class="btn ghost" data-act="flow">${ic('plus', 16)}Как появляется заявка</button></div></div>
 <div class="chatw${S.cmo ? ' open' : ''}${S.cinf ? ' info' : ''}">
   <section class="chl card" aria-label="Список чатов">
     <div class="chs"><span class="csr">${ic('search', 16)}<input id="chq" placeholder="Имя, телефон, запрос" value="${esc(S.chq || '')}" aria-label="Поиск по чатам"></span>
@@ -825,7 +834,7 @@ VIEWS.chat = function () {
       <button class="ib inf" data-act="cinfo" aria-label="Карточка заявки">${ic('file', 18)}</button></header>
     <div class="cmsg" id="cmsg">${msgs}</div>
     <footer class="chf">
-      ${!x.open ? `<div class="w24">${ic('alert', 16)}<span>Клиент не писал больше 24 часов. WhatsApp разрешает начать разговор только шаблоном — выберите его ниже.</span></div>` : ''}
+      ${!x.open ? `<div class="w24">${ic('alert', 16)}<span>${x.nIn ? 'Клиент не писал больше 24 часов.' : 'Клиент ещё не писал в WhatsApp.'} WhatsApp разрешает начать разговор только шаблоном — выберите его ниже.</span></div>` : ''}
       ${canWrite ? `<div class="tpls">${TPL.map(([n], i) => `<button class="chip" data-act="tpl" data-arg="${i}">${n}</button>`).join('')}</div>
       <form class="cmp" id="cmp"><button type="button" class="ib" data-act="att" aria-label="Прикрепить файл">${ic('clip', 18)}</button><textarea id="ctx" rows="1" placeholder="${x.open ? (own ? 'Вы пишете от имени компании' : 'Сообщение клиенту') : 'Только шаблон: окно 24 часа закрыто'}"${x.open ? '' : ' disabled'} aria-label="Сообщение"></textarea><button class="btn snd" aria-label="Отправить"${x.open ? '' : ' disabled'}>${ic('send', 18)}</button></form>`
       : `<div class="ro">${ic('users', 16)}<span>Переписку ведёт Айгерим. Вы видите каждое её сообщение в реальном времени.</span><button class="mini" data-act="cown">Написать самому</button></div>`}
@@ -848,6 +857,30 @@ VIEWS.chat = function () {
 </div>`;
 };
 
+// Демо: клиент с рекламы пишет в WhatsApp — CRM сама создаёт карточку
+const NEWC = [['Айдана', '+7 708 555 64 31', 'c2', 'Здравствуйте! Хочу видеонаблюдение для дома, 2 камеры во двор. Сколько стоит?', '2 камеры во двор частного дома'], ['Мейрам', '+7 747 555 20 88', 'c1', 'Добрый день! Нужен видеодомофон в подъезд, увидел ваше видео про посылки', 'Видеодомофон в подъезд'], ['Камила', '+7 701 555 73 19', 'c4', 'Здравствуйте, хочу ворота, чтобы открывались с телефона. Цена?', 'Автоматические ворота с управлением с телефона']];
+let newI = 0;
+function flowDemo() {
+  const [n, ph, src, msg, need] = NEWC[newI++ % NEWC.length], c = crBy(src), id = 800 + newI;
+  LD.unshift({ id, n, ph, city: 'Алматы', need, src, t: 'только что', st: 0, msg, tm0: clk() });
+  c.dec[1]++;
+  lastFocus = document.activeElement;
+  modal.innerHTML = `<div class="dlg wide flow" role="dialog" aria-modal="true" aria-label="Как заявка попадает в CRM"><div class="ch" style="margin:0"><h3>Как заявка попадает в CRM</h3><button type="button" class="ib" data-act="close" aria-label="Закрыть">${ic('x', 18)}</button></div>
+  <p class="sub">Менеджер ничего не вводит: карточка появляется сама за 1–2 секунды после первого сообщения.</p>
+  <div class="fw">
+    <div class="fs" style="--i:0"><span class="n">1</span><div class="vis ad"><div class="ah"><i>Д</i><b>dozor.kz</b><small>Реклама</small></div><div class="ai">${ic('cam', 28)}<span>${esc(c.n)}</span></div><div class="ab">${ic('msg', 14)}Отправить сообщение</div></div>
+      <b>Клиент видит рекламу</b><span>${esc(c.ch)} · ${esc(c.f)}. Нажимает «Отправить сообщение» — открывается WhatsApp с номером компании.</span></div>
+    <div class="fs" style="--i:1"><span class="n">2</span><div class="vis wa3"><div class="wm">${esc(msg)}<small>только что</small></div><div class="tagr">${ic('target', 13)}метка рекламы: ${esc(c.ch)} · ${esc(c.f)}</div></div>
+      <b>Пишет в WhatsApp</b><span>Вместе с сообщением WhatsApp передаёт в CRM, с какой именно рекламы пришёл человек.</span></div>
+    <div class="fs" style="--i:2"><span class="n">3</span><div class="vis lc2"><div class="lt"><b>${esc(n)}</b><span class="sub">только что</span></div><div>${esc(need)}</div><div class="meta"><span class="badge">${esc(srcName(src))}</span><span class="badge info">Новая</span></div></div>
+      <b>CRM создаёт карточку</b><span>Имя и номер — из WhatsApp, запрос — из сообщения, источник — креатив. Заявка встаёт в «Новая», менеджеру приходит уведомление, у креатива +1 заявка.</span></div>
+  </div>
+  <div class="fx"><div>${ic('msg', 16)}<span><b>Написал не с рекламы</b> — карточка тоже создаётся сама, источник «WhatsApp напрямую». Менеджер может уточнить его.</span></div><div>${ic('users', 16)}<span><b>Позвонил по телефону или пришёл лично</b> — менеджер создаёт заявку вручную кнопкой «Новая заявка».</span></div></div>
+  <div class="fa"><button type="button" class="btn ghost" data-act="close">Закрыть</button><button type="button" class="btn" data-act="flowgo" data-arg="${id}">Открыть чат ${ic('arrow', 16)}</button></div></div>`;
+  modal.hidden = false;
+  render(); refreshNav();
+  toast(`${ic('msg', 16)}Новое сообщение в WhatsApp: ${esc(n)} · создана заявка`);
+}
 function sendMsg(tx, tplName) {
   const l = LD.find(x => x.id === S.cid); if (!l || !tx.trim()) return;
   const w = S.r === 'own' ? 'o' : 'm';
@@ -991,12 +1024,12 @@ function saleForm(l) {
   });
 }
 function leadForm() {
-  form('Новая заявка', 'Обычно заявка приходит сама из Instagram и WhatsApp. Вручную — если клиент позвонил.', [
+  form('Новая заявка', 'Если клиент пишет в WhatsApp, карточка создаётся сама. Вручную — только если клиент позвонил или пришёл лично.', [
     { k: 'n', l: 'Имя', req: 1 }, { k: 'ph', l: 'Телефон', t: 'tel', req: 1, ph: '+7 700 000 00 00' },
     { k: 'city', l: 'Город', t: 'select', o: CITIES }, { k: 'src', l: 'Откуда', t: 'select', o: crOpts(), v: 'c3' },
     { k: 'need', l: 'Что нужно', w: 1, req: 1, ph: 'Например: камеры на дом' }
   ], d => {
-    LD.unshift({ id: Date.now(), n: d.n, ph: d.ph, city: d.city, need: d.need, src: d.src, t: 'только что', st: 0 });
+    LD.unshift({ id: Date.now(), n: d.n, ph: d.ph, city: d.city, need: d.need, src: d.src, t: 'только что', st: 0, man: 1, tm0: clk() });
     const c = crBy(d.src); if (c) c.dec[1]++;
     render(); toast(`${ic('check', 16)}Заявка от ${esc(d.n)} добавлена`);
   });
@@ -1219,6 +1252,8 @@ const ACT = {
     mvTo(l, to); render(); toast(`${esc(l.n)} → ${STAGES[to]}`);
   },
   cmv: id => ACT.mv(id),
+  flow: () => flowDemo(),
+  flowgo: id => { closeM(); ACT.chat(id); },
   crej: id => ACT.rej(id),
   dpo: (a, el) => { const m = el.nextElementSibling, o = m.hidden; m.hidden = !o; el.setAttribute('aria-expanded', o); if (o) ($('.on', m) || $('button', m)).focus(); },
   dr: k => { S.dr = k; render(); },
@@ -1295,6 +1330,7 @@ const TS_ALL = [
   { lv: 0, r: 'mgr', s: 'day', t: 'Путь одного клиента', x: 'Пройдём весь процесс на примере. Даурен листает Instagram и видит рекламу компании. Нажимайте «Дальше»: система сама сделает каждый шаг, а вы увидите, что в этот момент видят менеджер и владелец.',
     ex: `<div class="tad"><span>Instagram · Reels · реклама</span><b>«Кто ворует посылки из подъезда?»</b><i>${ic('msg', 14)}Написать в WhatsApp</i></div>` },
   { lv: 1, r: 'mgr', s: 'day', t: 'Заявка пришла с рекламы', x: 'Даурен нажал «Написать в WhatsApp» под рекламой. Заявка сама появилась у менеджера в «Ответить сейчас» с пометкой, с какого креатива она пришла. У креатива +1 заявка.', f: () => has('.li', TL.n) },
+  { lv: 1, r: 'mgr', s: 'chat', cid: TL.id, cinf: 1, t: 'Карточка создаётся сама', x: 'Менеджер ничего не вводит. WhatsApp передаёт в CRM первое сообщение Даурена вместе с меткой рекламы, и система сама создаёт карточку: имя и номер — из WhatsApp, запрос — из сообщения, источник — креатив «Кто ворует посылки из подъезда?», этап «Новая». Это видно первой отметкой в чате.', f: () => [$('#cmsg .mn.born'), $('.chp .kv')] },
   { lv: 2, r: 'mgr', s: 'chat', cid: TL.id, t: 'Менеджер отвечает в WhatsApp', x: 'Айгерим отвечает клиенту прямо в CRM, в разделе «Чаты». После первого ответа заявка сама переехала в «В переписке» — это видно отметкой в переписке.', f: () => $('.chm') },
   { lv: 2, r: 'mgr', s: 'leads', t: 'Записывает на замер', x: 'Менеджер нажимает «На замер». Имя уже из заявки, остаётся вписать адрес, день и время и выбрать, кто едет. Нажмите «Дальше» — запись сохранится.', m: () => zamForm({ ...TL }), f: () => $('.dlg') },
   { lv: 3, r: 'mgr', s: 'cal', cday: TL.zd, t: 'Замер в календаре', x: 'Выезд стоит в среду, 16 декабря, в 15:00. Его видят и менеджер, и замерщик. Заявка в воронке перешла в «Замер назначен».', f: () => has('.cg .dc.sel .ev', TL.n) },
@@ -1313,6 +1349,7 @@ const TS_MGR = [
   { lv: 0, r: 'mgr', s: 'day', t: 'Работа менеджера от А до Я', x: 'Покажем, чем занимается менеджер: от новой заявки до оплаты и его зарплаты. Нажимайте «Дальше»: система сама сделает каждый шаг, а вы увидите, что нажимает менеджер и что появляется на экране.', ex: chainM },
   { lv: 0, r: 'mgr', s: 'day', t: 'Утро: экран «Мой день»', x: 'Менеджер открывает CRM и сразу видит главное: продажи за месяц и сколько осталось до плана, сколько заявок ждут ответа, сколько выездов сегодня, свою конверсию и уже начисленную зарплату.', f: () => $('.grid.k5') },
   { lv: 1, r: 'mgr', s: 'day', t: 'Новая заявка — ответить за 10 минут', x: 'Заявка с рекламы сама появилась в «Ответить сейчас»: имя, город, что нужно, с какой рекламы и сколько минут ждёт ответа. Чем быстрее ответ, тем выше шанс продажи. Время ответа видит и владелец.', f: () => has('.li', TL.n) },
+  { lv: 1, r: 'mgr', s: 'chat', cid: TL.id, cinf: 1, t: 'Карточка создаётся сама', x: 'Менеджер ничего не вводит. WhatsApp передаёт в CRM первое сообщение Даурена вместе с меткой рекламы, и система сама создаёт карточку: имя и номер — из WhatsApp, запрос — из сообщения, источник — креатив «Кто ворует посылки из подъезда?», этап «Новая». Это видно первой отметкой в чате.', f: () => [$('#cmsg .mn.born'), $('.chp .kv')] },
   { lv: 1, r: 'mgr', s: 'leads', t: 'Если клиент позвонил', x: 'Не все пишут в WhatsApp. Если клиент позвонил или пришёл по рекомендации, менеджер нажимает «Новая заявка» и вносит имя, телефон, город, откуда клиент и что ему нужно. Дальше заявка идёт по тем же этапам.', m: () => leadForm(), f: () => $('.dlg') },
   { lv: 1, r: 'mgr', s: 'leads', t: 'Доска заявок', x: 'Все заявки разложены по этапам: Новая → В переписке → Замер назначен → Замер проведён → Продажа. Под доской видно, какой процент клиентов доходит до следующего этапа. Менеджер двигает карточку вправо кнопкой «Дальше», поэтому в любой момент видно, кто из клиентов на каком шаге.', f: () => $('.kb .col') },
   { lv: 2, r: 'mgr', s: 'chat', cid: TL.id, t: 'Переписка в WhatsApp', x: 'Весь WhatsApp — внутри CRM, в разделе «Чаты». Менеджер уточняет объект, отвечает готовыми шаблонами и предлагает бесплатный замер. После первого ответа заявка сама переходит в «В переписке».', f: () => $('.chm') },
