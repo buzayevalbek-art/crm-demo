@@ -763,3 +763,5 @@ body.tour #guide{display:block;animation:rise .35s cubic-bezier(.2,.8,.2,1)}
 .ldd .mini{margin-top:2px}
 @media(max-width:820px){.ldg{grid-template-columns:minmax(0,1fr);gap:4px}.lstp span{font-size:10.5px;line-height:1.2}.dlg.ldd .fa .btn{flex:1 1 auto}.evh h3{font-size:17px}}
 .kv dd.ph .wa{margin-left:0}
+.ad .ah i.logo{width:22px;height:22px;border-radius:7px;background:var(--acc);color:var(--acc-ink)}
+.ad .ah i.logo{width:22px;height:22px;border-radius:7px;background:var(--acc);color:var(--acc-ink)}

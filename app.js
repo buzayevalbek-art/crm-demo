@@ -875,7 +875,7 @@ function flowDemo() {
   modal.innerHTML = `<div class="dlg wide flow" role="dialog" aria-modal="true" aria-label="Как заявка попадает в CRM"><div class="ch" style="margin:0"><h3>Как заявка попадает в CRM</h3><button type="button" class="ib" data-act="close" aria-label="Закрыть">${ic('x', 18)}</button></div>
   <p class="sub">Менеджер ничего не вводит: карточка появляется сама за 1–2 секунды после первого сообщения.</p>
   <div class="fw">
-    <div class="fs" style="--i:0"><span class="n">1</span><div class="vis ad"><div class="ah"><i>Д</i><b>dozor.kz</b><small>Реклама</small></div><div class="ai">${ic('cam', 28)}<span>${esc(c.n)}</span></div><div class="ab">${ic('msg', 14)}Отправить сообщение</div></div>
+    <div class="fs" style="--i:0"><span class="n">1</span><div class="vis ad"><div class="ah"><i class="logo">${ic('cam', 12)}</i><b>dozor.kz</b><small>Реклама</small></div><div class="ai">${ic('cam', 28)}<span>${esc(c.n)}</span></div><div class="ab">${ic('msg', 14)}Отправить сообщение</div></div>
       <b>Клиент видит рекламу</b><span>${esc(c.ch)} · ${esc(c.f)}. Нажимает «Отправить сообщение» — открывается WhatsApp с номером компании.</span></div>
     <div class="fs" style="--i:1"><span class="n">2</span><div class="vis wa3"><div class="wm">${esc(msg)}<small>только что</small></div><div class="tagr">${ic('target', 13)}метка рекламы: ${esc(c.ch)} · ${esc(c.f)}</div></div>
       <b>Пишет в WhatsApp</b><span>Вместе с сообщением WhatsApp передаёт в CRM, с какой именно рекламы пришёл человек.</span></div>
