@@ -189,7 +189,9 @@ const NAV = [
   { id: 'reports', t: 'Отчёты', i: 'file', g: 'Учёт', r: 'own' }
 ];
 // Два кабинета: владелец видит всё, менеджер — свою работу с заявками и клиентами
-const ROLES = { own: { n: 'Владелец', av: 'ВЛ' }, mgr: { n: 'Айгерим, менеджер', av: 'АС' } };
+const ROLES = { own: { n: 'Алмаз, владелец', av: 'АЛ' }, mgr: { n: 'Айгерим, менеджер', av: 'АЙ' } };
+// Приветствие по времени суток на устройстве: утро 5–11, день 12–17, вечер 18–22, ночь 23–4
+const hello = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Доброе утро' : h >= 12 && h < 18 ? 'Добрый день' : h >= 18 && h < 23 ? 'Добрый вечер' : 'Доброй ночи'; };
 const HOME = { own: 'dash', mgr: 'day' };
 const navFor = (r = S.r) => NAV.filter(n => !n.r || n.r === r);
 
@@ -322,7 +324,7 @@ const VIEWS = {
       { i: 'msg', c: 'info', t: (n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'клиент ждёт' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'клиента ждут' : 'клиентов ждут'} ответа в WhatsApp`)(waitN()), s: (w => w ? `Дольше всех ждёт ${w.l.n} — ${wTag(w.x.wm)}` : 'Открыть чаты')(LD.map(l => ({ l, x: chInfo(l) })).filter(r => r.x.wm !== null).sort((a, b) => b.x.wm - a.x.wm)[0]), act: 'chats', arg: 'wait' }
     ];
     return `
-<div class="ph"><div><h1>Добрый день</h1><p>Вторник, 15 декабря. Сегодня ${today.length} выездов, ${n0} новые заявки и ${neg.length} креатива, которые не окупаются.</p></div>
+<div class="ph"><div><h1>${hello()}, Алмаз</h1><p>Вторник, 15 декабря. Сегодня ${today.length} выездов, ${n0} новые заявки и ${neg.length} креатива, которые не окупаются.</p></div>
 <div class="pa">${dpick(R)}<button class="btn ghost" data-act="lead">${ic('plus', 16)}Заявка</button></div></div>
 <div class="grid k5">
   ${kpi(isM ? 'Выручка за декабрь' : 'Выручка', rev, 'mln', isM ? `Прогноз на месяц ${mln(fc)}<div class="pb"><i style="width:${Math.min(100, DEC.rev / PLAN * 100)}%"></i></div>` : `${dlt(rev, B.rev, vs)}<div class="pb"><i style="width:${Math.min(100, rev / planP * 100)}%"></i></div>`, 'hero', badge(Math.round(rev / (isM ? PLAN : planP) * 100) + '% плана', '', false))}
@@ -369,7 +371,7 @@ const VIEWS = {
       { i: 'check', c: 'good', t: 'Попросить отзыв: Автомойка «Жуу»', s: 'Монтаж завершён 2 декабря', act: 'cli', arg: CL.findIndex(c => c.n.includes('Жуу')) }
     ];
     return `
-<div class="ph"><div><h1>Доброе утро, Айгерим</h1><p>Вторник, 15 декабря. ${n0.length} новые заявки ждут ответа, ${today.length} выездов и ${tasks.length} задач на сегодня.</p></div>
+<div class="ph"><div><h1>${hello()}, Айгерим</h1><p>Вторник, 15 декабря. ${n0.length} новые заявки ждут ответа, ${today.length} выездов и ${tasks.length} задач на сегодня.</p></div>
 <div class="pa"><button class="btn ghost" data-act="zam">${ic('cal', 16)}На замер</button><button class="btn ghost" data-act="lead">${ic('plus', 16)}Заявка</button></div></div>
 <div class="grid k5">
   ${kpi('Мои продажи за декабрь', DEC.rev, 'mln', `План 12 млн ₸<div class="pb"><i style="width:${Math.min(100, DEC.rev / PLAN * 100)}%"></i></div>`, 'hero', badge(Math.round(DEC.rev / PLAN * 100) + '% плана', '', false))}
@@ -1078,7 +1080,7 @@ function zamForm(l, ev) {
     let e = ev;
     if (ev) { const was = `${dayL(ev.d)}, ${hh(ev.s)}`; Object.assign(ev, o); if (lead && was !== when) note(lead, `${TY[ev.ty]} перенесён: ${was} → ${when}`); }
     else {
-      e = { ...o, id: ++EVS, by: S.r === 'own' ? 'Асхат, владелец' : 'Айгерим, менеджер', at: clk() }; EV.push(e);
+      e = { ...o, id: ++EVS, by: S.r === 'own' ? 'Алмаз, владелец' : 'Айгерим, менеджер', at: clk() }; EV.push(e);
       if (lead && o.ty === 'zam' && lead.st < 2) mvTo(lead, 2, ` · ${when}`);
       else if (lead) note(lead, `${TY[o.ty]} записан · ${when} · ${o.w}`);
     }
