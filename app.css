@@ -765,3 +765,11 @@ body.tour #guide{display:block;animation:rise .35s cubic-bezier(.2,.8,.2,1)}
 .kv dd.ph .wa{margin-left:0}
 .ad .ah i.logo{width:22px;height:22px;border-radius:7px;background:var(--acc);color:var(--acc-ink)}
 .ad .ah i.logo{width:22px;height:22px;border-radius:7px;background:var(--acc);color:var(--acc-ink)}
+
+/* второй менеджер: закуп и персонал */
+.whot{font-size:11px;font-weight:600;padding:2px 7px;border-radius:7px;background:color-mix(in srgb,var(--info) 13%,transparent);color:var(--info)}
+.trn{display:flex;gap:8px;align-items:flex-start;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:12.5px;color:var(--mute);line-height:1.4}.trn .i{flex:none;margin-top:1px}
+.mini.trb{margin-top:12px;width:100%;justify-content:center}
+.chp .cpa .mini{width:100%;justify-content:center}
+.vs .tb span{padding:0;color:inherit;display:inline}.vs .tb .t2{display:none}
+@media(max-width:440px){.vs .tb .t1{display:none}.vs .tb .t2{display:inline}.vs a{padding:0 11px}}

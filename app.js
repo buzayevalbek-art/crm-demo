@@ -105,9 +105,18 @@ const LD = [
   { id: 12, n: 'Асель Нурланова', ph: '+7 701 555 18 42', city: 'Алматы', need: 'Видеодомофон + 2 камеры', src: 'c1', t: '14 дек', st: 4, sum: 186000 },
   { id: 13, n: 'Тимур Жаксыбеков', ph: '+7 777 555 63 09', city: 'Алматы', need: 'Ворота + 4 камеры', src: 'c4', t: '11 дек', st: 4, sum: 412000 },
   { id: 14, n: 'Кайрат', ph: '+7 700 555 91 26', city: 'Алматы', need: 'Камера на дачу', src: 'c8', t: '2 дня назад', st: 5, why: 'Дорого' },
+  { id: 16, n: 'Ербол', ph: '+7 778 555 12 90', city: 'Алматы', need: 'Спрашивает про работу монтажником', src: '', t: '7 мин назад', st: 0, msg: 'Здравствуйте! Вы набираете монтажников? Опыт 2 года, свой инструмент', tm0: '11:28' },
   { id: 15, n: 'Марина', ph: '+7 705 555 37 64', city: 'Алматы', need: 'Комплект 4 камеры по акции', src: 'c6', t: '4 дня назад', st: 5, why: 'Купила сама на маркетплейсе' }
 ];
 
+// Чаты, которые не заявки: поставщики, кандидаты, прочее. Их ведёт Дана, в воронку они не попадают
+const KIND = { sup: 'Поставщик', job: 'Кандидат', oth: 'Другое' };
+const OC = [
+  { id: 504, nb: 1, n: 'Самат · «Кабель Опт»', ph: '+7 705 555 88 14', city: 'Алматы', need: 'Предлагают поставки кабеля UTP и гофры', k: 'sup', to: 'd', tr: { by: 'Айгерим', tm: '11:20', cm: 'Предлагают кабель, сравни цены с Видеомаркетом' } },
+  { id: 501, nb: 1, n: 'Ерлан · Видеомаркет', ph: '+7 727 555 31 08', city: 'Алматы', need: 'Счёт за камеры Hikvision 2 Мп, 20 шт, и регистратор', k: 'sup', to: 'd' },
+  { id: 502, nb: 1, n: 'Бауыржан', ph: '+7 776 555 40 62', city: 'Алматы', need: 'Кандидат в монтажники, опыт 3 года', k: 'job', to: 'd' },
+  { id: 503, nb: 1, n: 'Сергей · Домофон-Опт', ph: '+7 727 555 19 77', city: 'Алматы', need: 'Поставка Commax CDV-70, 15 шт', k: 'sup', to: 'd', dn: 1 }
+];
 const WEEK = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const TODAY = 1; // вторник, 15 декабря
 const TY = { zam: 'Замер', mon: 'Монтаж', srv: 'Сервис' };
@@ -179,21 +188,21 @@ const LAST = {};
 const NAV = [
   { id: 'dash', t: 'Обзор', i: 'grid', g: 'Продажи', r: 'own' },
   { id: 'day', t: 'Мой день', i: 'grid', g: 'Продажи', r: 'mgr' },
-  { id: 'leads', t: 'Заявки', i: 'inbox', g: 'Продажи', b: () => LD.filter(l => l.st === 0).length },
+  { id: 'leads', t: 'Заявки', i: 'inbox', g: 'Продажи', r: 'own mgr', b: () => LD.filter(l => l.st === 0).length },
   { id: 'chat', t: 'Чаты', i: 'msg', g: 'Продажи', b: () => waitN() },
-  { id: 'cal', t: 'Календарь', i: 'cal', g: 'Продажи' },
-  { id: 'clients', t: 'Клиенты', i: 'users', g: 'Продажи' },
+  { id: 'cal', t: 'Календарь', i: 'cal', g: 'Продажи', r: 'own mgr' },
+  { id: 'clients', t: 'Клиенты', i: 'users', g: 'Продажи', r: 'own mgr' },
   { id: 'ads', t: 'Сквозная аналитика', sh: 'Аналитика', i: 'target', g: 'Маркетинг', r: 'own' },
   { id: 'stock', t: 'Склад', i: 'box', g: 'Учёт', b: () => low().length },
   { id: 'money', t: 'Финансы', i: 'wallet', g: 'Учёт', r: 'own' },
   { id: 'reports', t: 'Отчёты', i: 'file', g: 'Учёт', r: 'own' }
 ];
 // Два кабинета: владелец видит всё, менеджер — свою работу с заявками и клиентами
-const ROLES = { own: { n: 'Алмас, владелец', av: 'АЛ' }, mgr: { n: 'Айгерим, менеджер', av: 'АЙ' } };
+const ROLES = { own: { n: 'Алмас, владелец', av: 'АЛ' }, mgr: { n: 'Айгерим, менеджер по клиентам', av: 'АЙ' }, zak: { n: 'Дана, закуп и персонал', av: 'ДА' } };
 // Приветствие по времени суток на устройстве: утро 5–11, день 12–17, вечер 18–22, ночь 23–4
 const hello = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Доброе утро' : h >= 12 && h < 18 ? 'Добрый день' : h >= 18 && h < 23 ? 'Добрый вечер' : 'Доброй ночи'; };
-const HOME = { own: 'dash', mgr: 'day' };
-const navFor = (r = S.r) => NAV.filter(n => !n.r || n.r === r);
+const HOME = { own: 'dash', mgr: 'day', zak: 'chat' };
+const navFor = (r = S.r) => NAV.filter(n => !n.r || n.r.split(' ').includes(r));
 
 /* ===== Расчёты ===== */
 const cr = (c, p = S.per) => {
@@ -321,7 +330,7 @@ const VIEWS = {
       { i: 'wallet', c: 'warn', t: `${dbt.length} клиента должны ${mln(dSum)}`, s: dbt.slice(0, 2).map(c => c.n).join(', ') + '…', act: 'go', arg: 'clients' },
       ...neg.map(c => ({ i: 'alert', c: 'bad', t: `${c.ch}: ${c.n} в минусе`, s: `ROMI ${sgn(cr(c, 'dec').romi)} · потрачено ${tg(c.dec[0])}`, act: 'pick', arg: c.id })),
       { i: 'box', c: 'warn', t: `${low().length} товара заканчиваются на складе`, s: low().slice(0, 2).map(s => s.n).join(', ') + '…', act: 'go', arg: 'stock' },
-      { i: 'msg', c: 'info', t: (n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'клиент ждёт' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'клиента ждут' : 'клиентов ждут'} ответа в WhatsApp`)(waitN()), s: (w => w ? `Дольше всех ждёт ${w.l.n} — ${wTag(w.x.wm)}` : 'Открыть чаты')(LD.map(l => ({ l, x: chInfo(l) })).filter(r => r.x.wm !== null).sort((a, b) => b.x.wm - a.x.wm)[0]), act: 'chats', arg: 'wait' }
+      { i: 'msg', c: 'info', t: (n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'клиент ждёт' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'клиента ждут' : 'клиентов ждут'} ответа в WhatsApp`)(LD.filter(l => chInfo(l).wait).length), s: (w => w ? `Дольше всех ждёт ${w.l.n} — ${wTag(w.x.wm)}` : 'Открыть чаты')(LD.map(l => ({ l, x: chInfo(l) })).filter(r => r.x.wm !== null).sort((a, b) => b.x.wm - a.x.wm)[0]), act: 'chats', arg: 'wait' }
     ];
     return `
 <div class="ph"><div><h1>${hello()}, Алмас</h1><p>Вторник, 15 декабря. Сегодня ${today.length} выездов, ${n0} новые заявки и ${neg.length} креатива, которые не окупаются.</p></div>
@@ -675,17 +684,17 @@ function shell() {
        <div class="goal" id="goal"></div>`
     : v === 1
       ? `<a class="logo" href="#${S.r}-${HOME[S.r]}" title="Обзор">${ic('cam', 20)}</a><hr>
-       <button class="rb" data-act="lead" title="Новая заявка" aria-label="Новая заявка">${ic('inbox')}</button>
+       ${S.r === 'zak' ? `<button class="rb" data-act="inc" title="Приход товара" aria-label="Приход товара">${ic('box')}</button>` : `<button class="rb" data-act="lead" title="Новая заявка" aria-label="Новая заявка">${ic('inbox')}</button>
        <button class="rb" data-act="zam" title="Записать на замер" aria-label="Записать на замер">${ic('cal')}</button>
        ${own ? `<button class="rb" data-act="inc" title="Приход товара" aria-label="Приход товара">${ic('box')}</button>
-       <button class="rb" data-act="exp" title="Добавить расход" aria-label="Добавить расход">${ic('wallet')}</button>` : `<button class="rb" data-act="out" title="Списать товар на клиента" aria-label="Списать товар на клиента">${ic('box')}</button>`}
+       <button class="rb" data-act="exp" title="Добавить расход" aria-label="Добавить расход">${ic('wallet')}</button>` : `<button class="rb" data-act="out" title="Списать товар на клиента" aria-label="Списать товар на клиента">${ic('box')}</button>`}`}
        <div class="sp"></div><span class="av" title="${ROLES[S.r].n}">${ROLES[S.r].av}</span>`
       : '';
   $('#top').innerHTML = `${brand}<nav class="nav" aria-label="Разделы">${nav.map(n => navA(n, '')).join('')}</nav><div class="sp"></div>
     <label class="search">${ic('search', 16)}<input id="q" placeholder="Клиент, телефон, товар" autocomplete="off" aria-label="Поиск"><kbd>⌘K</kbd></label>
     <span class="live">15 декабря, вторник</span>
-    <a class="ib" href="#${S.r}-leads" title="Новые заявки" aria-label="Новые заявки">${ic('bell', 18)}<span class="dot"></span></a>
-    ${own ? '' : `<button class="btn sale" data-act="sale" aria-label="Новая продажа">${ic('plus', 16)}<span class="t">Новая продажа</span></button>`}
+    <a class="ib" href="#${S.r}-${S.r === 'zak' ? 'chat' : 'leads'}" title="${S.r === 'zak' ? 'Новые сообщения' : 'Новые заявки'}" aria-label="Уведомления">${ic('bell', 18)}<span class="dot"></span></a>
+    ${S.r !== 'mgr' ? '' : `<button class="btn sale" data-act="sale" aria-label="Новая продажа">${ic('plus', 16)}<span class="t">Новая продажа</span></button>`}
     `;
   $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { S.q = e.target.value; S.cst = 'Все'; e.target.value = ''; go('clients'); } });
 }
@@ -717,6 +726,10 @@ new MutationObserver(() => { if (!lblQ) lblQ = requestAnimationFrame(() => { lbl
 // Строка — разделитель дня; [время, кто, текст, 1 = ответа не требует]. Кто: c клиент, m менеджер в CRM, p менеджер с телефона, o владелец, s отметка системы.
 const NOWM = 11 * 60 + 35; // сейчас 11:35, 15 декабря
 const CH = {
+  504: ['Сегодня', ['11:16', 'c', 'Здравствуйте! Мы «Кабель Опт», производим кабель UTP и гофру. Хотим предложить вам оптовые цены, можно прайс отправить?'], ['11:20', 's', 'Айгерим передала чат Дане · Поставщик · «Предлагают кабель, сравни цены с Видеомаркетом»']],
+  501: ['Сегодня', ['10:12', 'd', 'Ерлан, добрый день! Нужна цена на IP-камеру 2 Мп Hikvision, 20 шт, и регистратор на 16 каналов'], ['10:31', 'c', 'Добрый день! 2 Мп — 13 900 ₸ при 20 шт, регистратор — 61 000 ₸. Счёт выставить?'], ['10:33', 'd', 'Да, выставляйте на ТОО, реквизиты те же'], ['11:31', 'c', '📎 Счёт №418 Видеомаркет.pdf']],
+  502: ['Вчера', ['17:40', 'c', 'Здравствуйте! Видел объявление, вы ищете монтажника? Опыт 3 года, камеры и СКУД'], ['17:52', 'd', 'Здравствуйте, Бауыржан! Да, ищем. Приходите на собеседование в четверг, 17 декабря, в 11:00 — ул. Тимирязева, 42'], ['17:55', 'c', 'Хорошо, буду', 1]],
+  503: ['12 декабря', ['12:10', 'd', 'Сергей, добрый день! Когда будет поставка Commax CDV-70?'], ['12:30', 'c', 'В пятницу, 15 штук держим под вас'], ['12:31', 'd', 'Отлично, спасибо!'], ['12:40', 'c', '👍', 1]],
   1: ['Сегодня', ['11:31', 'c', 'Здравствуйте! Увидел рекламу в Instagram. Хочу камеры на частный дом, штук 4–6. Сколько будет стоить?']],
   2: ['Сегодня', ['11:24', 'c', 'Добрый день. Я председатель ОСИ, нужен домофон в подъезд на 40 квартир. Вы работаете с ОСИ?']],
   3: ['Сегодня', ['11:09', 'c', 'Здравствуйте, нужны откатные ворота с приводом. Дом в Қонаеве, туда выезжаете?'], ['11:12', 'c', 'Ширина проёма примерно 5 метров']],
@@ -755,7 +768,7 @@ const tmM = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
 const dAge = d => d === 'Сегодня' ? 0 : d === 'Вчера' ? 1 : DAY - parseInt(d, 10);
 const fname = l => /[«"]/.test(l.n) ? l.n : l.n.split(' ')[0];
 const avc = n => `--h:${[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) * 47 % 360}`;
-const ini = n => n.replace(/[«»"ТОО]|ОСИ/g, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n[0];
+const ini = n => n.split(' · ')[0].replace(/[«»"ТОО]|ОСИ/g, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n[0];
 // Откуда взялась карточка: из рекламы она создаётся сама по первому сообщению в WhatsApp
 const bornTx = l => {
   if (l.man) return 'Заявку создал менеджер вручную: клиент позвонил';
@@ -770,14 +783,14 @@ function msgsOf(l) {
   const base = l.id === TL.id ? chTL(l.st) : CH[l.id] || (l.man ? ['Сегодня', [l.tm0 || '11:35', 's', bornTx(l)]] : ['Сегодня', [l.tm0 || '11:35', 'c', l.msg || `Здравствуйте! ${l.need}`]]);
   const out = [], mx = l.mx || [];
   let day = '';
-  for (const e of base) { if (typeof e === 'string') { day = e; continue; } if (!out.length && !l.man) out.push({ day, tm: e[0], w: 's', tx: bornTx(l), born: 1 }); out.push({ day, tm: e[0], w: e[1], tx: e[2], ok: !!e[3] }); }
+  for (const e of base) { if (typeof e === 'string') { day = e; continue; } if (!out.length && !l.man && !l.nb) out.push({ day, tm: e[0], w: 's', tx: bornTx(l), born: 1 }); out.push({ day, tm: e[0], w: e[1], tx: e[2], ok: !!e[3] }); }
   mx.forEach(m => out.push({ day: 'Сегодня', ...m }));
   return out;
 }
 // Сводка по чату: ждёт ли клиент, сколько минут, как быстро ответили первый раз
 function chInfo(l) {
   const ms = msgsOf(l), real = ms.filter(m => m.w !== 's'), last = real[real.length - 1];
-  const wait = !!last && last.w === 'c' && !last.ok && l.st < 5;
+  const wait = !!last && last.w === 'c' && !last.ok && (l.k ? !l.dn : l.st < 5);
   const wm = wait && last.day === 'Сегодня' ? NOWM - tmM(last.tm) : null;
   const fc = real.find(m => m.w === 'c'), fr = fc && real.find(m => m.w !== 'c' && (m.day !== fc.day || tmM(m.tm) >= tmM(fc.tm)));
   const first = fc && fr && fr.day === fc.day ? tmM(fr.tm) - tmM(fc.tm) : null;
@@ -785,7 +798,21 @@ function chInfo(l) {
   const age = lc ? dAge(lc.day) : 9, open = !!lc && (age < 0 || age === 0 || (age === 1 && tmM(lc.tm) > NOWM));
   return { ms, last, wait, wm, first, open, unread: wait ? (k => k < 0 ? real.length : k)(real.slice().reverse().findIndex(m => m.w !== 'c')) : 0, nOut: real.filter(m => m.w !== 'c').length, nIn: real.filter(m => m.w === 'c').length, key: (last ? (dAge(last.day) * -1440 + tmM(last.tm)) : 0) };
 }
-const waitN = () => LD.filter(l => chInfo(l).wait).length;
+const WHO = { a: 'Айгерим', d: 'Дана', o: 'Алмас' };
+const ME = () => S.r === 'own' ? 'o' : S.r === 'zak' ? 'd' : 'a';
+const allCh = () => [...LD, ...OC];
+const chBy = id => allCh().find(x => x.id === +id);
+const resp = l => l.to || (l.k ? 'd' : 'a');
+const mine = l => S.r === 'own' || resp(l) === ME();
+const waitN = () => allCh().filter(l => mine(l) && chInfo(l).wait).length;
+const TPLZ = [
+  ['Запрос цены', 'Добрый день! Компания «Дозор», отдел закупа. Пришлите, пожалуйста, прайс и сроки поставки.'],
+  ['Счёт получили', 'Спасибо, счёт получили. Оплатим сегодня до 18:00, пришлём платёжку сюда.'],
+  ['Собеседование', '{n}, приглашаем на собеседование: ул. Тимирязева, 42. Удобно в четверг в 11:00?'],
+  ['Спасибо', 'Спасибо! Если будут вопросы — пишите на этот номер.']
+];
+const RPLZ = ['Хорошо, договорились', 'Принято, спасибо', 'Ок, жду'];
+const tplFor = l => S.r === 'zak' || l.k ? TPLZ : TPL;
 const note = (l, tx) => { (l.mx = l.mx || []).push({ tm: clk(), w: 's', tx }); };
 const mvTo = (l, to, extra = '') => { const f = l.st; l.st = to; note(l, `${STAGES[f]} → ${STAGES[to]}${extra}`); };
 const wTag = m => m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ч ${m % 60 ? (m % 60) + ' мин' : ''}`.trim();
@@ -798,18 +825,21 @@ function bubble(m, own) {
   if (m.tx.startsWith('✉ ')) { const [n, t] = m.tx.slice(2).split('|'); body = `<span class="tpl">${ic('file', 12)}Шаблон «${esc(n)}»</span>${esc(t)}`; }
   else if (m.tx.startsWith('📎 ')) { cls = ' fl'; body = `<span class="fi">${ic('file', 20)}</span><span><b>${esc(m.tx.replace(/^\S+\s/, ''))}</b><small>PDF · 240 КБ</small></span>`; }
   else if (m.tx.startsWith('🖼 ')) { body = `<span class="ph3">${['Commax', 'Hikvision', 'Tantos'].map(x => `<i>${ic('cam', 18)}<s>${x}</s></i>`).join('')}</span>${esc(m.tx.replace(/^\S+\s/, ''))}`; }
-  const who = m.w === 'p' ? 'с телефона' : m.w === 'o' ? 'Владелец' : own && out ? 'Айгерим' : '';
+  const me = ME() === 'a' ? 'm' : ME();
+  const who = m.w === 'p' ? 'с телефона' : m.w === 'o' ? 'Владелец' : out && m.w !== me ? { m: 'Айгерим', d: 'Дана' }[m.w] : '';
   return `<div class="mb ${out ? 'out' : 'in'}${cls}${m.fresh ? ' fresh' : ''}">${who ? `<em>${who}</em>` : ''}<div class="bt">${body}</div><span class="mt">${m.tm}${out ? `<i class="tk${m.fresh ? '' : ' rd'}">${ic('check', 12)}${ic('check', 12)}</i>` : ''}</span></div>`;
 }
 
 VIEWS.chat = function () {
   const own = S.r === 'own';
-  const all = LD.map(l => ({ l, x: chInfo(l) })).sort((a, b) => b.x.key - a.x.key);
+  const zak = S.r === 'zak', me = ME();
+  const all = allCh().filter(mine).map(l => ({ l, x: chInfo(l) })).sort((a, b) => b.x.key - a.x.key);
   const q = (S.chq || '').toLowerCase();
-  const F = { all: () => true, wait: r => r.x.wait, work: r => r.l.st >= 1 && r.l.st <= 3, done: r => r.l.st >= 4 };
+  const F = { all: () => true, wait: r => r.x.wait, work: r => !r.l.k && r.l.st >= 1 && r.l.st <= 3, done: r => r.l.k ? r.l.dn : r.l.st >= 4, a: r => resp(r.l) === 'a', d: r => resp(r.l) === 'd', sup: r => r.l.k === 'sup', job: r => r.l.k === 'job' };
+  if (!['all', 'wait', ...(own ? ['a', 'd'] : zak ? ['sup', 'job'] : ['work', 'done'])].includes(S.cf)) S.cf = 'all';
   const list = all.filter(F[S.cf || 'all']).filter(r => !q || (r.l.n + r.l.ph + r.l.need).toLowerCase().includes(q));
-  if (!LD.some(l => l.id === S.cid)) S.cid = all[0]?.l.id;
-  const l = LD.find(x => x.id === S.cid), x = chInfo(l);
+  if (!all.some(r => r.l.id === S.cid)) S.cid = all[0]?.l.id;
+  const l = chBy(S.cid), x = chInfo(l), lk = !!l.k;
   const W = all.filter(r => r.x.wait), late = W.filter(r => r.x.wm !== null && r.x.wm > 10);
   const fr = all.map(r => r.x.first).filter(v => v !== null), avgF = fr.length ? Math.round(fr.reduce((a, b) => a + b, 0) / fr.length) : 0;
   let day = '';
@@ -819,39 +849,44 @@ VIEWS.chat = function () {
   const canWrite = !own || S.ow;
   const fl = (k, t, n) => `<button class="chip${(S.cf || 'all') === k ? ' on' : ''}" data-act="cf" data-arg="${k}">${t}${n !== undefined ? ` <b>${n}</b>` : ''}</button>`;
   return `
-<div class="ph"><div><h1>Чаты</h1><p>${own ? `Вся переписка менеджера с клиентами в WhatsApp. Первый ответ в среднем за ${avgF} мин, сейчас ждут ответа ${W.length}${late.length ? `, из них дольше 10 минут — ${late.length}` : ''}.` : `WhatsApp прямо в CRM: пишите клиенту и двигайте заявку по воронке, не выходя из чата. Ждут ответа: ${W.length}.`}</p></div>
-<div class="pa"><span class="wbadge">${ic('msg', 14)}WhatsApp Business · +7 727 555 00 77 · подключён</span><button class="btn ghost" data-act="flow">${ic('plus', 16)}Как появляется заявка</button></div></div>
+<div class="ph"><div><h1>Чаты</h1><p>${zak ? `Закуп, поставщики и персонал. Пишете с того же номера WhatsApp, что и Айгерим, — человек разницы не замечает. Сюда приходят чаты, которые передала Айгерим.` : own ? `Вся переписка с одного номера WhatsApp: Айгерим ведёт клиентов, Дана — поставщиков и персонал. Первый ответ в среднем за ${avgF} мин, сейчас ждут ответа ${W.length}${late.length ? `, из них дольше 10 минут — ${late.length}` : ''}.` : `WhatsApp прямо в CRM: пишите клиенту и двигайте заявку по воронке, не выходя из чата. Ждут ответа: ${W.length}.`}</p></div>
+<div class="pa"><span class="wbadge">${ic('msg', 14)}WhatsApp Business · +7 727 555 00 77 · подключён</span>${zak ? '' : `<button class="btn ghost" data-act="flow">${ic('plus', 16)}Как появляется заявка</button>`}</div></div>
 <div class="chatw${S.cmo ? ' open' : ''}${S.cinf ? ' info' : ''}">
   <section class="chl card" aria-label="Список чатов">
     <div class="chs"><span class="csr">${ic('search', 16)}<input id="chq" placeholder="Имя, телефон, запрос" value="${esc(S.chq || '')}" aria-label="Поиск по чатам"></span>
-      <div class="chips">${fl('all', 'Все')}${fl('wait', 'Ждут ответа', W.length)}${fl('work', 'В работе')}${fl('done', 'Закрытые')}</div></div>
+      <div class="chips">${fl('all', 'Все')}${fl('wait', 'Ждут ответа', W.length)}${own ? fl('a', 'Айгерим') + fl('d', 'Дана', all.filter(F.d).length) : zak ? fl('sup', 'Поставщики') + fl('job', 'Кандидаты') : fl('work', 'В работе') + fl('done', 'Закрытые')}</div></div>
     <div class="cll">${list.map(({ l: c, x: i }) => {
-      const lm = i.last, pre = lm && lm.w !== 'c' ? (own ? (lm.w === 'o' ? 'Вы: ' : 'Айгерим: ') : 'Вы: ') : '';
+      const lm = i.last, mw = me === 'a' ? 'm' : me, pre = lm && lm.w !== 'c' ? (lm.w === mw ? 'Вы: ' : lm.w === 'p' ? 'С телефона: ' : ({ m: 'Айгерим', d: 'Дана', o: 'Алмас' }[lm.w] || '') + ': ') : '';
       const txt = lm ? lm.tx.replace(/^✉ ([^|]+)\|/, 'Шаблон «$1»: ').replace(/^📎 /, '📎 ').replace(/^🖼 /, 'Фото: ') : '';
       return `<button class="ci${c.id === l.id ? ' on' : ''}" data-act="chat" data-arg="${c.id}"><span class="cav" style="${avc(c.n)}">${esc(ini(c.n))}</span>
       <span class="cm"><span class="r1"><b>${esc(c.n)}</b><time>${lm ? (dShort(lm.day) || lm.tm) : ''}</time></span>
       <span class="r2"><span class="lt">${esc(pre + txt)}</span>${i.wait ? `<i class="ub${i.wm !== null && i.wm > 10 ? ' late' : ''}">${i.unread}</i>` : ''}</span>
-      <span class="r3">${badge(STAGES[c.st], c.st === 5 ? 'bad' : c.st === 4 ? 'good' : c.st >= 2 ? 'warn' : c.st === 1 ? 'info' : '', false)}${i.wait && i.wm !== null ? `<span class="wt${i.wm > 10 ? ' late' : ''}">ждёт ${wTag(i.wm)}</span>` : i.wait ? '<span class="wt">ждёт ответа</span>' : ''}</span></span></button>`;
+      <span class="r3">${c.k ? badge(KIND[c.k] + (c.dn ? ' · решено' : ''), c.dn ? 'good' : '', false) : badge(STAGES[c.st], c.st === 5 ? 'bad' : c.st === 4 ? 'good' : c.st >= 2 ? 'warn' : c.st === 1 ? 'info' : '', false)}${own && resp(c) === 'd' ? '<span class="whot">Дана</span>' : ''}${i.wait && i.wm !== null ? `<span class="wt${i.wm > 10 ? ' late' : ''}">ждёт ${wTag(i.wm)}</span>` : i.wait ? '<span class="wt">ждёт ответа</span>' : ''}</span></span></button>`;
     }).join('') || '<p class="sub" style="padding:16px">Ничего не нашлось</p>'}</div>
   </section>
   <section class="chm card" aria-label="Переписка">
     <header class="chh"><button class="ib bk" data-act="cback" aria-label="К списку чатов">${ic('arrow', 18)}</button><span class="cav" style="${avc(l.n)}">${esc(ini(l.n))}</span>
-      <div class="tx"><b>${esc(l.n)}</b><span>${esc(l.ph)} · ${esc(srcName(l.src))}</span></div>
-      ${badge(STAGES[l.st], l.st === 5 ? 'bad' : l.st === 4 ? 'good' : l.st >= 2 ? 'warn' : 'info', false)}
+      <div class="tx"><b>${esc(l.n)}</b><span>${esc(l.ph)} · ${lk ? `${KIND[l.k]} · ведёт Дана` : esc(srcName(l.src))}</span></div>
+      ${lk ? badge(KIND[l.k], '', false) : badge(STAGES[l.st], l.st === 5 ? 'bad' : l.st === 4 ? 'good' : l.st >= 2 ? 'warn' : 'info', false)}
       <button class="ib inf" data-act="cinfo" aria-label="Карточка заявки">${ic('file', 18)}</button></header>
     <div class="cmsg" id="cmsg">${msgs}</div>
     <footer class="chf">
-      ${!x.open ? `<div class="w24">${ic('alert', 16)}<span>${x.nIn ? 'Клиент не писал больше 24 часов.' : 'Клиент ещё не писал в WhatsApp.'} WhatsApp разрешает начать разговор только шаблоном — выберите его ниже.</span></div>` : ''}
-      ${canWrite ? `<div class="tpls">${TPL.map(([n], i) => `<button class="chip" data-act="tpl" data-arg="${i}">${n}</button>`).join('')}</div>
-      <form class="cmp" id="cmp"><button type="button" class="ib" data-act="att" aria-label="Прикрепить файл">${ic('clip', 18)}</button><textarea id="ctx" rows="1" placeholder="${x.open ? (own ? 'Вы пишете от имени компании' : 'Сообщение клиенту') : 'Только шаблон: окно 24 часа закрыто'}"${x.open ? '' : ' disabled'} aria-label="Сообщение"></textarea><button class="btn snd" aria-label="Отправить"${x.open ? '' : ' disabled'}>${ic('send', 18)}</button></form>`
-      : `<div class="ro">${ic('users', 16)}<span>Переписку ведёт Айгерим. Вы видите каждое её сообщение в реальном времени.</span><button class="mini" data-act="cown">Написать самому</button></div>`}
+      ${!x.open ? `<div class="w24">${ic('alert', 16)}<span>${x.nIn ? `${lk ? 'Контакт' : 'Клиент'} не писал больше 24 часов.` : 'Клиент ещё не писал в WhatsApp.'} WhatsApp разрешает начать разговор только шаблоном — выберите его ниже.</span></div>` : ''}
+      ${canWrite ? `<div class="tpls">${tplFor(l).map(([n], i) => `<button class="chip" data-act="tpl" data-arg="${i}">${n}</button>`).join('')}</div>
+      <form class="cmp" id="cmp"><button type="button" class="ib" data-act="att" aria-label="Прикрепить файл">${ic('clip', 18)}</button><textarea id="ctx" rows="1" placeholder="${x.open ? (own ? 'Вы пишете от имени компании' : lk ? 'Сообщение' : 'Сообщение клиенту') : 'Только шаблон: окно 24 часа закрыто'}"${x.open ? '' : ' disabled'} aria-label="Сообщение"></textarea><button class="btn snd" aria-label="Отправить"${x.open ? '' : ' disabled'}>${ic('send', 18)}</button></form>`
+      : `<div class="ro">${ic('users', 16)}<span>Переписку ведёт ${WHO[resp(l)]}. Вы видите каждое её сообщение в реальном времени.</span><button class="mini" data-act="cown">Написать самому</button></div>`}
     </footer>
   </section>
   <aside class="chp card" aria-label="Карточка заявки">
     <button class="ib bk2" data-act="cinfo" aria-label="Назад к переписке">${ic('x', 16)}</button>
     <div class="cph"><span class="cav lg" style="${avc(l.n)}">${esc(ini(l.n))}</span><b>${esc(l.n)}</b><span>${esc(l.ph)} · ${esc(l.city)}</span></div>
-    <dl class="kv"><dt>Запрос</dt><dd>${esc(l.need)}</dd><dt>Источник</dt><dd>${esc(srcName(l.src))}</dd>
-      ${ev ? `<dt>Замер</dt><dd>${WEEK[ev.d]}, ${14 + ev.d} дек, ${hh(ev.s)}</dd>` : ''}${l.sum ? `<dt>Смета</dt><dd><b>${tg(l.sum)}</b></dd>` : ''}${l.why ? `<dt>Отказ</dt><dd>${esc(l.why)}</dd>` : ''}</dl>
+    ${lk ? `<dl class="kv"><dt>Кто это</dt><dd>${KIND[l.k]}</dd><dt>Вопрос</dt><dd>${esc(l.need)}</dd><dt>Ведёт</dt><dd>Дана · закуп и персонал</dd>
+      ${l.tr ? `<dt>Передал${l.tr.by === 'Алмас' ? '' : 'а'}</dt><dd>${esc(l.tr.by)}, сегодня в ${l.tr.tm}${l.tr.cm ? `<br><span class="sub">«${esc(l.tr.cm)}»</span>` : ''}</dd>` : ''}</dl>
+      <div class="trn">${ic('alert', 15)}<span>Это не заявка: контакт не попадает в воронку, конверсию и окупаемость рекламы.</span></div>
+      ${own ? `<div class="ctl"><h4>Контроль переписки</h4><div><span>Сообщений</span><b>${x.nIn} от контакта · ${x.nOut} от Даны</b></div><div><span>Сейчас</span><b class="${x.wait ? (x.wm !== null && x.wm > 10 ? 'bad-t' : 'warn-t') : 'good-t'}">${x.wait ? `ждёт ответа${x.wm !== null ? ' ' + wTag(x.wm) : ''}` : l.dn ? 'вопрос решён' : 'ответ дан'}</b></div></div>` : ''}
+      <div class="cpa">${l.dn ? `<button class="btn ghost" data-act="cdn" data-arg="${l.id}">Вернуть в работу</button>` : `<button class="btn" data-act="cdn" data-arg="${l.id}">${ic('check', 16)}Вопрос решён</button>`}<button class="mini" data-act="ctr" data-arg="${l.id}">${ic('users', 14)}Это клиент — передать Айгерим</button></div>
+    ` : `<dl class="kv"><dt>Запрос</dt><dd>${esc(l.need)}</dd><dt>Источник</dt><dd>${esc(srcName(l.src))}</dd><dt>Ведёт</dt><dd>Айгерим</dd>
+      ${ev ? `<dt>Замер</dt><dd>${WEEK[ev.d]}, ${14 + ev.d} дек, ${hh(ev.s)}</dd>` : ''}${l.sum ? `<dt>Смета</dt><dd><b>${tg(l.sum)}</b></dd>` : ''}${l.why ? `<dt>Отказ</dt><dd>${esc(l.why)}</dd>` : ''}${l.tr ? `<dt>Передал${l.tr.by === 'Алмас' ? '' : 'а'}</dt><dd>${esc(l.tr.by)}${l.tr.cm ? ` · «${esc(l.tr.cm)}»` : ''}</dd>` : ''}</dl>
     ${own ? `<div class="ctl"><h4>Контроль переписки</h4>
       <div><span>Первый ответ</span><b class="${x.first === null ? '' : x.first <= 10 ? 'good-t' : 'bad-t'}">${x.first === null ? (x.wait ? 'ещё нет' : '—') : x.first + ' мин'}</b></div>
       <div><span>Сообщений</span><b>${x.nIn} от клиента · ${x.nOut} от менеджера</b></div>
@@ -860,6 +895,7 @@ VIEWS.chat = function () {
     <h4>Этап воронки</h4>
     <div class="stg">${STAGES.slice(0, 5).map((s, i) => `<button class="${l.st === 5 ? '' : i < l.st ? 'done' : i === l.st ? 'cur' : ''}" data-act="cstg" data-arg="${l.id}:${i}"><i>${i < l.st && l.st !== 5 ? ic('check', 12) : ''}</i>${s}</button>`).join('')}</div>
     <div class="cpa">${l.st < 4 ? `<button class="btn" data-act="cmv" data-arg="${l.id}">${nextL} ${ic('arrow', 16)}</button><button class="mini" data-act="crej" data-arg="${l.id}">Отказ</button>` : l.st === 5 ? `<button class="btn ghost" data-act="cstg" data-arg="${l.id}:1">Вернуть в работу</button>` : `<p class="sub">Продажа оформлена. Клиент — в базе, монтаж — в календаре.</p>`}</div>
+    ${l.st < 4 ? `<button class="mini trb" data-act="ctr" data-arg="${l.id}">${ic('users', 14)}Не клиент? Передать Дане</button>` : ''}`}
   </aside>
 </div>`;
 };
@@ -888,12 +924,30 @@ function flowDemo() {
   render(); refreshNav();
   toast(`${ic('msg', 16)}Новое сообщение в WhatsApp: ${esc(n)} · создана заявка`);
 }
+// Передать чат: Айгерим ↔ Дана. Номер WhatsApp тот же, переписка уходит целиком
+function trForm(l) {
+  const cur = resp(l), to = cur === 'a' ? 'd' : 'a', me = ME(), by = WHO[me];
+  const fields = to === 'd' ? [{ k: 'k', l: 'Кто это', t: 'select', o: [['sup', 'Поставщик'], ['job', 'Кандидат на работу'], ['oth', 'Другое']], v: /работ|монтажник|вакан/i.test(l.need + (l.msg || '')) ? 'job' : 'sup' }] : [];
+  fields.push({ k: 'cm', l: `Комментарий для ${to === 'd' ? 'Даны' : 'Айгерим'}`, t: 'area', ph: to === 'd' ? 'Например: спрашивает про вакансию монтажника, пригласи на собеседование' : 'Например: хочет камеры на склад, запиши на замер' });
+  form(`Передать чат ${to === 'd' ? 'Дане' : 'Айгерим'}`, to === 'd'
+    ? 'Дана ведёт закуп, поставщиков и персонал. Чат уйдёт к ней со всей перепиской, человек продолжит писать на тот же номер. Контакт перестанет считаться заявкой и не испортит воронку.'
+    : 'Айгерим ведёт клиентов. Чат вернётся в воронку как новая заявка со всей перепиской.', fields, d => {
+    const cm = (d.cm || '').trim(), verb = me === 'o' ? 'передал' : 'передала';
+    if (to === 'd') { const i = LD.indexOf(l); if (i >= 0) LD.splice(i, 1); l.k = d.k; l.to = 'd'; l.dn = 0; OC.unshift(l); }
+    else { const i = OC.indexOf(l); if (i >= 0) OC.splice(i, 1); delete l.k; l.to = 'a'; l.dn = 0; if (l.st === undefined || l.st === 5) l.st = 0; l.city = l.city || 'Алматы'; l.src = l.src || ''; l.t = 'только что'; LD.unshift(l); }
+    l.tr = { by, tm: clk(), cm };
+    note(l, `${by} ${verb} чат ${to === 'd' ? 'Дане · ' + KIND[l.k] : 'Айгерим · клиент'}${cm ? ` · «${cm}»` : ''}`); l.tr.tm = l.mx[l.mx.length - 1].tm;
+    if (!mine(l)) Object.assign(S, { cid: 0, cmo: 0, cinf: 0 });
+    if (S.s === 'chat') render(); else go('chat');
+    toast(`${ic('check', 16)}Чат передан ${to === 'd' ? 'Дане' : 'Айгерим'}. Она получила уведомление.`);
+  });
+}
 function sendMsg(tx, tplName) {
-  const l = LD.find(x => x.id === S.cid); if (!l || !tx.trim()) return;
-  const w = S.r === 'own' ? 'o' : 'm';
+  const l = chBy(S.cid); if (!l || !tx.trim()) return;
+  const w = S.r === 'own' ? 'o' : S.r === 'zak' ? 'd' : 'm';
   const m = { tm: clk(), w, tx: tplName ? `✉ ${tplName}|${tx}` : tx.trim(), fresh: true };
   (l.mx = l.mx || []).push(m);
-  if (l.st === 0) { note(l, 'Новая → В переписке · автоматически после первого ответа'); l.st = 1; }
+  if (!l.k && l.st === 0) { note(l, 'Новая → В переписке · автоматически после первого ответа'); l.st = 1; }
   S.draft = ''; render(); refreshNav();
   setTimeout(() => { m.fresh = false; const t = $('#cmsg .mb.fresh .tk'); if (t) { t.classList.add('rd'); t.closest('.mb').classList.remove('fresh'); } }, 1400);
   if (l.rp) return; l.rp = 1;
@@ -901,7 +955,7 @@ function sendMsg(tx, tplName) {
     if (S.s === 'chat' && S.cid === l.id) { const b = $('#cmsg'); if (b) { b.insertAdjacentHTML('beforeend', '<div class="mb in typing"><div class="bt"><i></i><i></i><i></i></div></div>'); b.scrollTop = b.scrollHeight; } }
   }, 1500);
   setTimeout(() => {
-    l.mx.push({ tm: clk(), w: 'c', tx: RPL[l.id % RPL.length], ok: true });
+    l.mx.push({ tm: clk(), w: 'c', tx: (l.k ? RPLZ : RPL)[l.id % (l.k ? RPLZ : RPL).length], ok: true });
     if (S.s === 'chat') { const keep = $('#ctx')?.value; render(); if (keep) $('#ctx').value = keep; }
   }, 3600);
 }
@@ -958,8 +1012,8 @@ function show(s, anim) {
   }, reduce ? 0 : 180);
 }
 function route() {
-  const m = /^#(own|mgr|v\d)-([a-z]+)$/.exec(location.hash);
-  const r = m && m[1] === 'mgr' ? 'mgr' : 'own';
+  const m = /^#(own|mgr|zak|v\d)-([a-z]+)$/.exec(location.hash);
+  const r = m && (m[1] === 'mgr' || m[1] === 'zak') ? m[1] : 'own';
   const s = m && VIEWS[m[2]] && navFor(r).some(n => n.id === m[2]) ? m[2] : HOME[r];
   if (!m || m[1] !== r || m[2] !== s) history.replaceState(null, '', `#${r}-${s}`);
   const vChanged = r !== S.r || !S.ready;
@@ -1158,7 +1212,7 @@ function leadOpen(id) {
       <ul class="lh">${hist.slice(-5).reverse().map(m => `<li><time>${dShort(m.day) || 'сегодня'} ${m.tm}</time><span>${esc(m.tx)}</span></li>`).join('')}</ul>
     </div>
   </div>
-  <div class="fa l"><button class="btn ghost" data-act="ledit" data-arg="${l.id}">${ic('edit', 16)}Изменить</button><div class="sp"></div>
+  <div class="fa l"><button class="btn ghost" data-act="ledit" data-arg="${l.id}">${ic('edit', 16)}Изменить</button>${l.st < 4 ? `<button class="btn ghost" data-act="ctr" data-arg="${l.id}">${ic('users', 16)}Передать Дане</button>` : ''}<div class="sp"></div>
     ${l.st < 4 ? `<button class="btn ghost" data-act="lrej" data-arg="${l.id}">Отказ</button><button class="btn" data-act="lmv" data-arg="${l.id}">${NXT[l.st]} ${ic('arrow', 16)}</button>` : ''}</div>
   </div>`;
   modal.hidden = false;
@@ -1364,7 +1418,7 @@ const ACT = {
   cinfo: () => { S.cinf = !S.cinf; render(); },
   cown: () => { S.ow = 1; render(); $('#ctx')?.focus(); },
   tpl: i => {
-    const l = LD.find(x => x.id === S.cid), [n, t] = TPL[+i], tx = t.replace('{n}', fname(l)), ta = $('#ctx');
+    const l = chBy(S.cid), [n, t] = tplFor(l)[+i], tx = t.replace('{n}', fname(l).split(' · ')[0]), ta = $('#ctx');
     if (ta && !ta.disabled) { ta.value = tx; S.draft = tx; ta.dispatchEvent(new Event('input')); ta.focus(); }
     else { sendMsg(tx, n); toast(`${ic('check', 16)}Шаблон «${n}» отправлен`); }
   },
@@ -1379,6 +1433,8 @@ const ACT = {
   },
   cmv: id => ACT.mv(id),
   flow: () => flowDemo(),
+  ctr: id => { const l = chBy(id); if (l) trForm(l); },
+  cdn: id => { const l = chBy(id); if (!l) return; l.dn = l.dn ? 0 : 1; note(l, l.dn ? `${WHO[ME()]}: вопрос решён` : 'Вопрос снова в работе'); render(); toast(l.dn ? `${ic('check', 16)}Вопрос закрыт` : 'Вопрос снова в работе'); },
   lopen: id => leadOpen(id),
   ledit: id => { const l = LD.find(x => x.id === +id); if (l) leadEdit(l); },
   lzam: id => { const l = LD.find(x => x.id === +id); if (l) zamForm(l); },
@@ -1451,9 +1507,9 @@ document.addEventListener('keydown', e => {
 const TL = { id: 990, n: 'Даурен', ph: '+7 705 555 47 12', city: 'Алматы', need: 'Видеодомофон + 2 камеры во двор', src: 'c1', t: 'только что', st: 0, adr: 'мкр. Каменское плато, ул. Тау, 18', type: 'Частный дом', sum: 268000, paid: 134000, zd: 2, zs: 15, pts: 4,
   buy: [{ n: 'Видеодомофон 7"', q: 1, p: 41000, s: 'Домофон-Опт' }, { n: 'Вызывная панель', q: 1, p: 17500, s: 'Домофон-Опт' }, { n: 'IP-камера 2 Мп уличная', q: 2, p: 14500, s: 'Видеомаркет' }, { n: 'Кабель, крепёж, гофра', q: 1, p: 7000, s: 'Строймаркет' }] };
 const T = { on: false, i: 0, orig: null, el: null, raf: 0 };
-const tourData = () => JSON.parse(JSON.stringify({ LD, CL, EV, ST, CR, MON, MV, EXP }));
+const tourData = () => JSON.parse(JSON.stringify({ LD, OC, CL, EV, ST, CR, MON, MV, EXP }));
 function tourRestore(d) {
-  ['LD', 'CL', 'EV', 'ST', 'CR', 'MV', 'EXP'].forEach(k => { const a = { LD, CL, EV, ST, CR, MV, EXP }[k]; a.splice(0, a.length, ...JSON.parse(JSON.stringify(d[k]))); });
+  ['LD', 'OC', 'CL', 'EV', 'ST', 'CR', 'MV', 'EXP'].forEach(k => { const a = { LD, OC, CL, EV, ST, CR, MV, EXP }[k]; a.splice(0, a.length, ...JSON.parse(JSON.stringify(d[k]))); });
   MON.forEach((m, i) => Object.assign(m, d.MON[i]));
 }
 const tLead = () => LD.find(l => l.id === TL.id);
@@ -1504,6 +1560,8 @@ const TS_MGR = [
   { lv: 1, r: 'mgr', s: 'leads', t: 'Доска заявок', x: 'Все заявки разложены по этапам: Новая → В переписке → Замер назначен → Замер проведён → Продажа. Под доской видно, какой процент клиентов доходит до следующего этапа. Менеджер двигает карточку вправо кнопкой «Дальше», поэтому в любой момент видно, кто из клиентов на каком шаге.', f: () => $('.kb .col') },
   { lv: 2, r: 'mgr', s: 'chat', cid: TL.id, t: 'Переписка в WhatsApp', x: 'Весь WhatsApp — внутри CRM, в разделе «Чаты». Менеджер уточняет объект, отвечает готовыми шаблонами и предлагает бесплатный замер. После первого ответа заявка сама переходит в «В переписке».', f: () => $('.chm') },
   { lv: 2, r: 'mgr', s: 'chat', cid: TL.id, cinf: 1, t: 'Воронка прямо из чата', x: 'Справа — карточка заявки: откуда клиент, что хочет, этапы воронки. Менеджер жмёт «Записать на замер», «Замер проведён» или «Оформить продажу», не выходя из переписки. Каждый шаг остаётся отметкой в чате.', f: () => $('.chp') },
+  { lv: 2, r: 'mgr', s: 'chat', cid: 16, cinf: 1, t: 'Пишет не клиент — передать Дане', x: 'На тот же номер пишут не только клиенты. Ербол спрашивает про работу монтажником. Айгерим нажимает «Не клиент? Передать Дане», выбирает «Кандидат» и пишет комментарий. Чат уходит к Дане со всей перепиской и перестаёт считаться заявкой, поэтому не портит воронку и окупаемость рекламы.', f: () => $('.chp [data-act="ctr"]') },
+  { lv: 2, r: 'zak', s: 'chat', cid: 504, cinf: 1, t: 'Кабинет Даны: закуп и персонал', x: 'У второго менеджера свой вход и свои чаты: поставщики, кандидаты, прочие вопросы. Она пишет с того же номера WhatsApp, человек разницы не замечает. В чате видно, кто передал и с каким комментарием. Если это всё-таки клиент — «Передать Айгерим», и чат вернётся в воронку.', f: () => [$$('#cmsg .mn').pop(), $('.chp .kv')] },
   { lv: 2, r: 'mgr', s: 'leads', t: 'Запись на замер', x: 'Клиент согласен — менеджер нажимает «На замер». Имя уже подставлено. Остаётся вписать адрес, выбрать день, время (шаг 30 минут), что делаем — замер, монтаж или сервис — и кто едет.', m: () => zamForm({ ...TL }), f: () => $('.dlg') },
   { lv: 3, r: 'mgr', s: 'cal', cday: TL.zd, t: 'Замер в календаре', x: 'Выезд встал в календарь на среду, 15:00. Его видят менеджер и тот, кто едет. По календарю видно, кто из мастеров свободен, и выезды не накладываются друг на друга.', f: () => has('.cg .dc.sel .ev', TL.n) },
   { lv: 4, r: 'mgr', s: 'leads', t: 'Замер проведён — смета клиенту', x: 'Замерщик посчитал смету: 268 000 ₸. Менеджер нажимает «Проведён», отправляет клиенту смету, и карточка встаёт в колонку «Замер проведён» с суммой. Сумма в колонке — это деньги, которые ещё можно заработать.', f: () => has('.lc', TL.n) },
@@ -1513,7 +1571,7 @@ const TS_MGR = [
   { lv: 5, r: 'mgr', s: 'clients', t: 'Клиент в базе', x: 'После сохранения клиент сам попал в базу: имя, телефон, адрес, заказ, сумма и с какой рекламы пришёл. Заявка ушла в «Продажа», продажа засчиталась менеджеру и рекламе.', f: () => has('.tbl tbody tr', TL.n) },
   { lv: 6, r: 'mgr', s: 'cal', cday: 4, t: 'Монтаж в календаре', x: 'Менеджер ставит монтаж на пятницу, 14:00, на мастера Данияра. Мастер закупается по списку и едет на объект. Если на месте что-то докупили, менеджер добавит это в карточку клиента.', f: () => has('.cg .dc.sel .ev', TL.n) },
   { lv: 6, r: 'mgr', s: 'clients', t: 'Оплата и расходы по клиенту', x: 'В карточке видно сумму, закупку, сколько оплачено и сколько осталось. Когда клиент доплачивает, менеджер нажимает «Внести оплату». Здесь же — «Добавить закупку», «Со склада» и «Другой расход». Прибыль компании менеджер не видит.', m: () => clientCard(tCli()), f: () => [$('.dlg .pb'), $('.dlg .fa')] },
-  { lv: 6, r: 'own', s: 'chat', cid: 6, t: 'Владелец видит всю переписку', x: 'В кабинете владельца тот же раздел «Чаты»: каждый диалог менеджера, время первого ответа и кто сейчас ждёт. Светлана ждёт ответа 43 минуты — чат подсвечен красным. При необходимости владелец может написать клиенту сам.', f: () => [$('.chl'), $('.chp .ctl') || $('.chm')] },
+  { lv: 6, r: 'own', s: 'chat', cid: 6, t: 'Владелец видит всю переписку', x: 'В кабинете владельца тот же раздел «Чаты»: каждый диалог менеджера, время первого ответа и кто сейчас ждёт. Светлана ждёт ответа 43 минуты — чат подсвечен красным. Фильтр «Дана» показывает переписку второго менеджера с поставщиками и кандидатами. При необходимости владелец может написать клиенту сам.', f: () => [$('.chl'), $('.chp .ctl') || $('.chm')] },
   { lv: 6, r: 'mgr', s: 'day', t: 'Итог: продажи и зарплата', x: 'Продажа сразу добавилась в «Мои продажи», а к зарплате — 3% от суммы заказа, в этом случае +8 040 ₸. Менеджер видит, сколько заработал и сколько осталось до плана, а владелец — всю его работу без отчётов.', f: () => $('.grid.k5'), ex: chainM }
 ];
 const SHOWS = { all: TS_ALL, mgr: TS_MGR };
@@ -1543,7 +1601,7 @@ function tourStep(i) {
   tourNav(st.r, st.s);
   if (st.m) { st.m(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
   const last = T.i === TS.length - 1;
-  guide.innerHTML = `<div class="gh"><span>Шаг ${T.i + 1} из ${TS.length} · ${st.r === 'own' ? 'кабинет владельца' : 'кабинет менеджера'}</span><button class="gx" data-t="x" aria-label="Закрыть показ">${ic('x', 16)}</button></div>
+  guide.innerHTML = `<div class="gh"><span>Шаг ${T.i + 1} из ${TS.length} · ${st.r === 'own' ? 'кабинет владельца' : st.r === 'zak' ? 'кабинет Даны: закуп и персонал' : 'кабинет менеджера'}</span><button class="gx" data-t="x" aria-label="Закрыть показ">${ic('x', 16)}</button></div>
     <div class="gp"><i style="width:${(T.i + 1) / TS.length * 100}%"></i></div>
     <h3>${st.t}</h3><p>${st.x}</p>${st.ex || ''}
     <div class="gb">${T.i ? `<button class="gbk" data-t="b">Назад</button>` : ''}<div class="sp"></div>${last ? `<button class="gbk" data-t="m">Другой показ</button><button class="gnx" data-t="x">Готово</button>` : `<button class="gnx" data-t="n">${T.i ? 'Дальше' : 'Начать'} ${ic('arrow', 15)}</button>`}</div>`;
