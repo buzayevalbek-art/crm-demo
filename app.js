@@ -88,6 +88,33 @@ const CL = [
   { n: 'Дина Абенова', ph: '+7 776 555 61 28', city: 'Каскелен', adr: 'ул. Наурызбай батыра, 7', type: 'Частный дом', o: 'Wi-Fi камера в детскую', sum: 24900, src: 'c2', d: 1, st: 'Завершён', buy: [{ n: 'Wi-Fi камера для дома', q: 1, p: 13900, s: 'Видеомаркет' }, { n: 'Кабель, крепёж, гофра', q: 1, p: 1000, s: 'Строймаркет' }], it: [], pts: 1, mat: 0, paid: 24900 }
 ];
 const BASE = 1249; // клиенты, загруженные из старых таблиц
+// Способы оплаты. Каждый платёж клиента: день, сумма, способ, кто принял деньги
+const PM = {
+  cash: { n: 'Наличные', c: '#3E9B57' },
+  kaspi: { n: 'Kaspi перевод / QR', c: '#E2453C' },
+  kred: { n: 'Kaspi рассрочка', c: '#F08A3C' },
+  card: { n: 'Карта через терминал', c: '#3D7BE0' },
+  bank: { n: 'Расчётный счёт (счёт на оплату)', c: '#7A5AF0' },
+  tr: { n: 'Перевод из другого банка', c: '#8C8577' }
+};
+const PMO = Object.entries(PM).map(([k, v]) => [k, v.n]);
+const TAKERS = ['Айгерим', 'Ерлан', 'Данияр', 'Руслан', 'Алмас'];
+const SEEDP = {
+  'Асель Нурланова': [[14, 93000, 'kaspi', 'Айгерим']],
+  'ОСИ «Нурлы Тау»': [[12, 1175000, 'bank', 'Айгерим']],
+  'Тимур Жаксыбеков': [[11, 412000, 'kred', 'Айгерим']],
+  'ТОО «Береке Логистик»': [[10, 470000, 'bank', 'Айгерим']],
+  'Мадина Омарова': [[9, 145000, 'cash', 'Айгерим'], [11, 144000, 'cash', 'Ерлан']],
+  'Сергей Ким': [[8, 52000, 'card', 'Айгерим']],
+  'Айдос Бекетов': [[7, 448000, 'kred', 'Айгерим']],
+  'Кафе «Самса Үй»': [[5, 418000, 'bank', 'Айгерим']],
+  'Гульнара Ахметова': [[4, 121000, 'cash', 'Данияр']],
+  'Ерболат Сапаров': [[3, 200000, 'kaspi', 'Айгерим'], [6, 268000, 'cash', 'Ерлан']],
+  'Автомойка «Жуу»': [[2, 268000, 'tr', 'Айгерим']],
+  'Дина Абенова': [[1, 24900, 'kaspi', 'Айгерим']]
+};
+const payN = () => CL.forEach(c => { if (!c.pays) c.pays = SEEDP[c.n] ? SEEDP[c.n].map(([d, v, m, by]) => ({ d, v, m, by })) : c.paid ? [{ d: c.d, v: c.paid, m: 'kaspi', by: 'Айгерим' }] : []; });
+const pmTag = m => `<span class="pmt" style="--c:${PM[m].c}">${PM[m].n.replace(' (счёт на оплату)', '')}</span>`;
 
 const STAGES = ['Новая', 'В переписке', 'Замер назначен', 'Замер проведён', 'Продажа', 'Отказ'];
 const LD = [
@@ -557,6 +584,7 @@ const VIEWS = {
 </div>
 <div class="card" style="margin-bottom:14px"><div class="ch"><div><h3>Выручка и прибыль по месяцам</h3><div class="sub">Наведите на месяц, чтобы увидеть расходы</div></div>${legend()}</div>
   <div class="cw"><svg class="chart" data-chart="months" style="height:280px" role="img" aria-label="Выручка и прибыль по месяцам"></svg></div></div>
+${payCard()}
 <div class="grid g12">
   <div class="card"><div class="ch"><div><h3>Расходы по статьям</h3><div class="sub">Декабрь · всего ${tg(exp)}</div></div></div>
     <div class="hb">${EXP.slice().sort((a, b) => b.v - a.v).map((e, i) => `<div class="hr"><span class="n">${esc(e.k)}</span><div class="trk"><i style="width:${e.v / mxE * 100}%;--d:${i}"></i></div><span class="val">${(e.v / 1e6).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} млн</span></div>`).join('')}</div></div>
@@ -588,11 +616,29 @@ const VIEWS = {
 };
 const t0 = () => tot(CR, 'dec');
 
+// Оплаты по способам: сумма, сколько клиентов, сколько платежей; касса наличных — у кого деньги
+function payCard() {
+  payN();
+  const all = CL.flatMap(c => (c.pays || []).map(p => ({ ...p, c: c.n }))), tot = all.reduce((a, p) => a + p.v, 0) || 1;
+  const rows = Object.keys(PM).map(m => { const ps = all.filter(p => p.m === m); return { m, v: ps.reduce((a, p) => a + p.v, 0), n: ps.length, cl: new Set(ps.map(p => p.c)).size }; }).sort((a, b) => b.v - a.v);
+  const cash = all.filter(p => p.m === 'cash'), cashT = cash.reduce((a, p) => a + p.v, 0);
+  const byP = TAKERS.map(t => ({ t, v: cash.filter(p => p.by === t).reduce((a, p) => a + p.v, 0) })).filter(x => x.v);
+  return `<div class="card pyc" style="margin-bottom:14px"><div class="ch"><div><h3>Как платят клиенты</h3><div class="sub">Декабрь, 1–15 · ${all.length} платежей на ${tg(tot)}. Способ указывают при каждой оплате.</div></div></div>
+  <div class="pyg">
+    <div><div class="pys" role="img" aria-label="Доли способов оплаты">${rows.filter(r => r.v).map(r => `<i style="flex:${r.v};background:${PM[r.m].c}" title="${PM[r.m].n}: ${Math.round(r.v / tot * 100)}%"></i>`).join('')}</div>
+      <table class="tbl pyt"><thead><tr><th>Способ</th><th class="r">Клиентов</th><th class="r">Платежей</th><th class="r">Сумма</th><th class="r">Доля</th></tr></thead><tbody>
+      ${rows.map(r => `<tr${r.v ? '' : ' class="off"'}><td>${pmTag(r.m)}</td><td class="r" data-l="Клиентов"><b>${r.cl}</b></td><td class="r" data-l="Платежей">${r.n}</td><td class="r" data-l="Сумма"><b>${tg(r.v)}</b></td><td class="r sub" data-l="Доля">${Math.round(r.v / tot * 100)}%</td></tr>`).join('')}
+      </tbody></table></div>
+    <div class="cashb"><span class="sub">Касса · наличные</span><b class="cbig">${tg(cashT)}</b><span class="sub">${(n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'клиент заплатил' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'клиента заплатили' : 'клиентов заплатили'}`)(new Set(cash.map(p => p.c)).size)} наличными</span>
+      <h4>У кого наличные</h4>${byP.map(x => `<div class="fr"><div class="t"><span>${esc(x.t)}</span><b>${tg(x.v)}</b></div><div class="trk" style="height:6px"><i style="width:${x.v / cashT * 100}%;background:${PM.cash.c}"></i></div></div>`).join('')}
+      <h4>Последние</h4>${cash.sort((a, b) => b.d - a.d).slice(0, 3).map(p => `<div class="py"><span>${esc(p.c)}</span><span class="sub">${p.d} дек · ${esc(p.by)}</span><b>${tg(p.v)}</b></div>`).join('')}</div>
+  </div></div>`;
+}
 function clientRows() {
   const q = S.q.trim().toLowerCase();
   const fl = CL.filter(c => (S.cst === 'Все' || c.st === S.cst) && (!q || (c.n + c.ph + c.adr + c.o + c.city).toLowerCase().includes(q)));
   const own = S.r === 'own';
-  return fl.map(c => { const e = econ(c); return `<tr class="cl crw${own ? ' own' : ''}" data-act="cli" data-arg="${CL.indexOf(c)}" tabindex="0"><td class="nm c-n"><b>${esc(c.n)}</b><span>${esc(c.ph)}</span></td><td class="nm c-a"><b>${esc(c.city)}</b><span>${esc(c.adr)}</span></td><td class="nm c-o" style="max-width:260px"><b style="font-weight:500">${esc(c.o)}</b><span>${esc(c.type)}</span></td><td class="r c-s"><b>${tg(c.sum)}</b></td>${own ? `<td class="r c-c">${tg(e.pur)}</td><td class="r c-p ${e.pr < 0 ? 'bad' : 'good'}-t"><b>${tg(e.pr)}</b></td>` : `<td class="r c-pay ${e.debt ? 'warn' : 'good'}-t">${e.debt ? 'Остаток ' + tg(e.debt) : 'Полностью'}</td>`}<td class="c-src"><span class="badge">${esc(srcName(c.src))}</span></td><td class="r sub c-d">${c.d} дек</td><td class="c-st">${stB(c.st)}</td></tr>`; }).join('')
+  return fl.map(c => { const e = econ(c); return `<tr class="cl crw${own ? ' own' : ''}" data-act="cli" data-arg="${CL.indexOf(c)}" tabindex="0"><td class="nm c-n"><b>${esc(c.n)}</b><span>${esc(c.ph)}</span></td><td class="nm c-a"><b>${esc(c.city)}</b><span>${esc(c.adr)}</span></td><td class="nm c-o" style="max-width:260px"><b style="font-weight:500">${esc(c.o)}</b><span>${esc(c.type)}</span></td><td class="r c-s"><b>${tg(c.sum)}</b></td>${own ? `<td class="r c-c">${tg(e.pur)}</td><td class="r c-p ${e.pr < 0 ? 'bad' : 'good'}-t"><b>${tg(e.pr)}</b></td>` : `<td class="r c-pay ${e.debt ? 'warn' : 'good'}-t">${e.debt ? 'Остаток ' + tg(e.debt) : 'Полностью'}<small class="pmw">${[...new Set((c.pays || []).map(p => PM[p.m].n.replace(' (счёт на оплату)', '')))].join(', ')}</small></td>`}<td class="c-src"><span class="badge">${esc(srcName(c.src))}</span></td><td class="r sub c-d">${c.d} дек</td><td class="c-st">${stB(c.st)}</td></tr>`; }).join('')
     || '<tr><td colspan="9" class="sub" style="text-align:center;padding:32px">Никого не нашли</td></tr>';
 }
 function stockRows() {
@@ -963,6 +1009,7 @@ function sendMsg(tx, tplName) {
 /* ===== Рендер ===== */
 const view = $('#view');
 function render(still = true) {
+  payN();
   view.classList.toggle('still', still);
   view.innerHTML = VIEWS[S.s]();
   $$('svg[data-chart]', view).forEach(svg => {
@@ -1073,17 +1120,19 @@ function saleForm(l) {
     { k: 'o', l: 'Что заказал', req: 1, w: 1, v: l?.need, ph: 'Например: 4 камеры, регистратор и монтаж' },
     { k: 'sum', l: 'Сумма заказа, ₸', t: 'number', req: 1, v: l?.sum },
     { k: 'paid', l: 'Предоплата, ₸', t: 'number', v: l?.paid ?? 0 },
+    { k: 'pm', l: 'Как оплатил', t: 'select', o: PMO, v: 'kaspi' },
     { k: 'src', l: 'Откуда пришёл', t: 'select', o: crOpts(), v: l?.src || 'c2' },
     { k: 'pts', l: 'Точек монтажа', t: 'number', v: l?.pts ?? 0 },
     { k: 'buy', l: 'Закупка под этот заказ', t: 'rows', v: l?.buy }
   ], (d, fd) => {
     const sum = Math.max(0, +d.sum || 0), buy = readRows(fd);
     CL.unshift({ n: d.n, ph: d.ph, city: d.city, adr: d.adr || '—', type: d.type, o: d.o, sum, src: d.src, d: DAY, st: 'Новый', buy, it: [], pts: Math.max(0, +d.pts || 0), mat: 0, ext: [], paid: Math.min(sum, Math.max(0, +d.paid || 0)) });
+    CL[0].pays = CL[0].paid ? [{ d: DAY, v: CL[0].paid, m: d.pm, by: S.r === 'own' ? 'Алмас' : 'Айгерим' }] : [];
     const c = crBy(d.src); if (c) { c.dec[3]++; c.dec[4] += sum; }
     DEC.rev += sum; DEC.o++; addPurchase(rowsSum(buy));
     if (l) mvTo(l, 4, ` · ${tg(sum)}`);
     render();
-    toast(`${ic('check', 16)}Продажа на ${tg(sum)} и закупка ${tg(rowsSum(buy))} записаны`);
+    toast(`${ic('check', 16)}Продажа на ${tg(sum)} записана${CL[0].paid ? ` · предоплата ${tg(CL[0].paid)} · ${PM[d.pm].n}` : ''}`);
   }, fd => {
     const b = rowsSum(readRows(fd)), lab = Math.max(0, +fd.get('pts') || 0) * PT, sum = +fd.get('sum') || 0;
     return `<div><span>Закупка</span><b>${tg(b)}</b></div><div><span>Монтаж</span><b>${tg(lab)}</b></div><div><span>Сумма заказа</span><b>${tg(sum)}</b></div><div><span>Останется после закупки и монтажа</span><b class="${sum - b - lab < 0 ? 'bad' : 'good'}-t">${tg(sum - b - lab)}</b></div>`;
@@ -1285,6 +1334,7 @@ function clientCard(i) {
   </div>
   <h4>Оплата</h4>
   <div class="pb" style="height:8px"><i style="width:${pp}%"></i></div><p class="sub" style="margin:8px 0 0">Оплачено ${tg(c.paid || 0)} из ${tg(c.sum)}${e.debt ? ` · осталось ${tg(e.debt)}` : ' · оплачено полностью'}</p>
+  <div class="pyl">${(c.pays || []).map(p => `<div class="py">${pmTag(p.m)}<span class="sub">${p.d} дек · принял${p.by === 'Айгерим' ? 'а' : ''} ${esc(p.by)}</span><b>${tg(p.v)}</b></div>`).join('') || '<p class="sub">Платежей пока нет</p>'}</div>
   <div class="fa l"><a class="wa" href="https://wa.me/${c.ph.replace(/\D/g, '')}" target="_blank" rel="noopener" title="Написать в WhatsApp" aria-label="WhatsApp">${ic('msg', 16)}</a>
     <button class="btn ghost" data-act="cbuy" data-arg="${+i}">${ic('plus', 16)}Добавить закупку</button>
     <button class="btn ghost" data-act="cout" data-arg="${+i}">${ic('box', 16)}Со склада</button>
@@ -1389,11 +1439,13 @@ function cExpForm(i) {
   ], d => { const v = Math.max(0, +d.v || 0); (c.ext = c.ext || []).push({ k: d.k, v }); render(); clientCard(i); toast(`${ic('check', 16)}Расход ${tg(v)} записан на клиента`); });
 }
 function cPayForm(i) {
+  payN();
   const c = CL[+i], dbt = econ(c).debt;
   form(`Оплата: ${c.n}`, `Осталось доплатить ${tg(dbt)}.`, [
     { k: 'v', l: 'Сумма, ₸', t: 'number', req: 1, v: dbt },
-    { k: 'how', l: 'Как оплатил', t: 'select', o: ['Kaspi перевод', 'Наличные', 'Счёт на ТОО'] }
-  ], d => { const v = Math.min(dbt, Math.max(0, +d.v || 0)); c.paid = (c.paid || 0) + v; render(); clientCard(i); toast(`${ic('check', 16)}Оплата ${tg(v)} принята`); });
+    { k: 'm', l: 'Как оплатил', t: 'select', o: PMO, v: /ТОО|ОСИ/.test(c.n) ? 'bank' : 'kaspi' },
+    { k: 'by', l: 'Кто принял деньги', t: 'select', o: TAKERS, v: S.r === 'own' ? 'Алмас' : 'Айгерим' }
+  ], d => { const v = Math.min(dbt, Math.max(0, +d.v || 0)); if (!v) return; payN(); c.pays.push({ d: DAY, v, m: d.m, by: d.by }); c.paid = (c.paid || 0) + v; render(); clientCard(i); toast(`${ic('check', 16)}Оплата ${tg(v)} принята · ${PM[d.m].n}`); }, fd => fd.get('m') === 'cash' ? `<div class="fpw warn">${ic('alert', 16)}<span>Наличные: деньги будут числиться у того, кто принял, пока он не сдаст их в кассу.</span></div>` : fd.get('m') === 'kred' ? `<div class="fpw ok">${ic('check', 16)}<span>Рассрочка Kaspi: Kaspi перечисляет компании всю сумму, клиент платит банку частями.</span></div>` : '');
 }
 
 /* ===== Действия ===== */
